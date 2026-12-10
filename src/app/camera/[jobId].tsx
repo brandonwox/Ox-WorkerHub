@@ -34,6 +34,7 @@ import {
   usePhotoTagSuggestions,
 } from '@/components/photos/PhotoTagsMenu';
 import { VideoPage } from '@/components/photos/VideoPage';
+import { WebCaptureScreen } from '@/components/photos/WebCaptureScreen';
 import { ZoomableImage } from '@/components/photos/ZoomableImage';
 import { compressJobPhoto } from '@/lib/photoCapture';
 import { useAppStore } from '@/store/useAppStore';
@@ -148,17 +149,20 @@ export default function JobCameraScreen() {
   // Type choices follow the work request's scopes (falling back to the job's).
   const typeOptions = photoTypesForScopes(workRequest?.scopes ?? job?.scopes);
 
-  // The camera is native-only; the job page offers file upload on web instead.
+  // The in-app camera is native-only. In a browser (the web app on a phone)
+  // the same route opens the phone's own camera one shot at a time instead —
+  // same photo links, same upload queue.
   if (Platform.OS === 'web') {
+    if (!jobId) return null;
     return (
-      <View style={[styles.screen, styles.center]}>
-        <Text style={styles.permissionText}>
-          The camera isn&apos;t available on web — use Upload on the job page.
-        </Text>
-        <Pressable style={styles.permissionButton} onPress={() => router.back()}>
-          <Text style={styles.permissionButtonText}>Go back</Text>
-        </Pressable>
-      </View>
+      <WebCaptureScreen
+        jobId={jobId}
+        workRequestId={workRequestId}
+        issueId={issueId}
+        taskId={taskId}
+        title={job ? jobDisplayName(job, jobs) : 'Job photos'}
+        subtitle={task ? `Task: ${task.text}` : undefined}
+      />
     );
   }
 

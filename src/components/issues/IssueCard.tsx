@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { DisplayPhoto, useIssuePhotos } from '@/components/photos/useJobPhotos';
 import { pickJobPhotos } from '@/lib/photoCapture';
@@ -247,7 +247,7 @@ export function IssueCard({
 
       {editable && (
         <View style={styles.photoButtonsRow}>
-          {Platform.OS !== 'web' && (
+          {!usesDesktopLayout() && (
             <Pressable
               style={({ pressed }) => [
                 styles.photoButton,

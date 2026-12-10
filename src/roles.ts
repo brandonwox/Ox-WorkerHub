@@ -7,8 +7,7 @@ import {
   NotepadText,
   Users,
 } from 'lucide-react-native';
-import { Platform } from 'react-native';
-
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { AppRole } from '@/types';
 
 /** Human-readable role names. */
@@ -215,12 +214,12 @@ export function desktopHomeHref(role: AppRole): DesktopHref {
 }
 
 /**
- * Landing route for a role on the current platform — the desktop console home
- * on web, the mobile home tab on iOS/Android. Used by the gates to redirect on
- * sign-in/switch.
+ * Landing route for a role in the current layout — the desktop console home
+ * on the web console, the mobile home tab on phones (native or the web app on
+ * a phone, see lib/layoutMode). Used by the gates to redirect on sign-in/switch.
  */
 export function roleHomeHref(role: AppRole): '/' | DesktopHref {
-  return Platform.OS === 'web' ? desktopHomeHref(role) : '/';
+  return usesDesktopLayout() ? desktopHomeHref(role) : '/';
 }
 
 /**

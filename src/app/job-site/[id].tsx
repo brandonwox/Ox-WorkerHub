@@ -19,6 +19,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { CollapsibleIssueList } from '@/components/issues/CollapsibleIssueList';
 import { IssueCard } from '@/components/issues/IssueCard';
 import { JobDocumentsSection } from '@/components/jobsite/JobDocumentsSection';
@@ -191,7 +192,7 @@ export default function JobSiteScreen() {
 
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace(Platform.OS === 'web' ? '/installer-pics' : '/pics');
+    else router.replace(usesDesktopLayout() ? '/installer-pics' : '/pics');
   };
 
   // Escape hatch out of a deep job → sub-job → work request trail: pop the
@@ -845,7 +846,7 @@ export default function JobSiteScreen() {
         style={[styles.actionBar, { bottom: insets.bottom + spacing.lg }]}
         pointerEvents="box-none"
       >
-        {Platform.OS !== 'web' && (
+        {!usesDesktopLayout() && (
           <Pressable
             style={({ pressed }) => [
               styles.cameraFab,
@@ -993,7 +994,7 @@ export default function JobSiteScreen() {
               <Feather name="map-pin" size={15} color={colors.primary} />
               <Text style={styles.mapsButtonText}>Google Maps</Text>
             </Pressable>
-            {Platform.OS !== 'web' && (
+            {!usesDesktopLayout() && (
               <Pressable
                 style={({ pressed }) => [
                   styles.mapsButton,

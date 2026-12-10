@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { IssueCard } from '@/components/issues/IssueCard';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { DisplayPhoto } from '@/components/photos/useJobPhotos';
@@ -66,7 +67,7 @@ export function JobTodosSection({ job, photos, onPhotoPress }: Props) {
   // Photos FOR one TO-DO: the in-app camera on native, the image picker on
   // web. Photos carry the TO-DO's id as their task id.
   const takePhotos = async (todoId: string) => {
-    if (Platform.OS !== 'web') {
+    if (!usesDesktopLayout()) {
       router.push({
         pathname: '/camera/[jobId]',
         params: { jobId: job.id, taskId: todoId },
@@ -135,7 +136,7 @@ export function JobTodosSection({ job, photos, onPhotoPress }: Props) {
                 onPress={() => takePhotos(todo.id)}
               >
                 <Feather
-                  name={Platform.OS === 'web' ? 'upload' : 'camera'}
+                  name={usesDesktopLayout() ? 'upload' : 'camera'}
                   size={12}
                   color={colors.primary}
                 />

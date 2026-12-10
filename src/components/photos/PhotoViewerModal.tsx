@@ -25,6 +25,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import {
   PhotoTagsMenu,
   usePhotoTagSuggestions,
@@ -537,7 +538,7 @@ const styles = themed(() => StyleSheet.create({
   },
   topBar: {
     position: 'absolute',
-    top: Platform.OS === 'web' ? spacing.lg : spacing.xxl + spacing.lg,
+    top: usesDesktopLayout() ? spacing.lg : spacing.xxl + spacing.lg,
     left: spacing.lg,
     right: spacing.lg,
     flexDirection: 'row',
@@ -629,7 +630,7 @@ const styles = themed(() => StyleSheet.create({
     bottom: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     padding: spacing.lg,
-    paddingBottom: Platform.OS === 'web' ? spacing.lg : spacing.xl + spacing.md,
+    paddingBottom: usesDesktopLayout() ? spacing.lg : spacing.xl + spacing.md,
     gap: spacing.sm,
   },
   metaRow: {

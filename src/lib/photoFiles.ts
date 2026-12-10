@@ -1,6 +1,8 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 
+import { deleteQueuedFile, saveQueuedFile } from '@/lib/webPhotoStore';
+
 /**
  * Local staging for job photos awaiting upload. Camera/picker output lands in
  * the OS cache, which can be purged any time — a queued photo must instead live
@@ -12,15 +14,26 @@ const PHOTO_DIR = `${FileSystem.documentDirectory ?? ''}job-photos/`;
 
 /**
  * Move a just-captured/picked image into permanent app storage and return its
- * new uri. On web the uri (a blob url) is returned unchanged — it can't be
- * persisted, so web uploads only survive within the page session.
+ * new uri. On web the uri (a blob/data url) is returned unchanged for this
+ * session, and the file itself is copied into IndexedDB (webPhotoStore) so the
+ * queued upload survives the app being closed — restorePendingPhotos hands
+ * back a fresh blob url for it.
  */
 export async function stashPhotoFile(
   uri: string,
   photoId: string,
   ext: 'jpg' | 'mp4' = 'jpg'
 ): Promise<string> {
-  if (Platform.OS === 'web') return uri;
+  if (Platform.OS === 'web') {
+    try {
+      const blob = await (await fetch(uri)).blob();
+      await saveQueuedFile(photoId, blob);
+    } catch (e) {
+      // Still uploads this session; it just won't survive a reload.
+      console.warn('Could not keep the photo for offline upload:', e);
+    }
+    return uri;
+  }
   await FileSystem.makeDirectoryAsync(PHOTO_DIR, { intermediates: true }).catch(
     () => {}
   );
@@ -29,9 +42,18 @@ export async function stashPhotoFile(
   return dest;
 }
 
-/** Remove a stashed photo file (after a successful upload or a discard). */
-export async function discardPhotoFile(uri: string): Promise<void> {
-  if (Platform.OS === 'web') return;
+/**
+ * Remove a stashed photo file (after a successful upload or a discard). Web
+ * keys its stored copy by the pending photo's id, not the uri.
+ */
+export async function discardPhotoFile(
+  uri: string,
+  photoId: string
+): Promise<void> {
+  if (Platform.OS === 'web') {
+    await deleteQueuedFile(photoId);
+    return;
+  }
   await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
 }
 

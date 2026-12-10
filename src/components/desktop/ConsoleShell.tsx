@@ -3,6 +3,7 @@ import { usePathname } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthControl } from '@/components/AuthControl';
 import { NotificationBell } from '@/components/desktop/NotificationBell';
@@ -10,6 +11,7 @@ import { PageMenu } from '@/components/desktop/PageMenu';
 import { SyncStatusChip } from '@/components/SyncStatusChip';
 import { SystemFlash } from '@/components/desktop/SystemFlash';
 import { DevRoleSwitcher } from '@/components/DevRoleSwitcher';
+import { WebPushBanner } from '@/components/notifications/WebPushControl';
 import { DesktopNavItem } from '@/roles';
 import { colors, spacing, themed } from '@/theme';
 
@@ -32,6 +34,10 @@ interface Props {
  */
 export function ConsoleShell({ navItems, children }: Props) {
   const pathname = usePathname();
+  // The installed web app on an iPad draws under the status bar (the
+  // black-translucent status bar style in +html.tsx) — keep the bar below it.
+  // Zero everywhere else.
+  const insets = useSafeAreaInsets();
 
   // Settings has no menu entry (it's reached via the profile chip), so it
   // titles the bar itself and marks nothing in the menu as current.
@@ -44,7 +50,12 @@ export function ConsoleShell({ navItems, children }: Props) {
 
   return (
     <View style={styles.root}>
-      <View style={styles.topbar}>
+      <View
+        style={[
+          styles.topbar,
+          insets.top > 0 && { height: 64 + insets.top, paddingTop: insets.top },
+        ]}
+      >
         <View style={styles.topbarLeft}>
           <Image
             source={require('../../../assets/images/ox-logo.png')}
@@ -69,6 +80,8 @@ export function ConsoleShell({ navItems, children }: Props) {
           <AuthControl variant="bar" />
         </View>
       </View>
+      {/* "Turn on notifications" nudge while web push is off here (Pass 63). */}
+      <WebPushBanner />
       <View style={styles.content}>{children}</View>
     </View>
   );

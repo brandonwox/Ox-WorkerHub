@@ -20,6 +20,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardDoneBar } from '@/components/KeyboardDoneBar';
 import { PushRegistrar } from '@/components/PushRegistrar';
 import { useSupabaseSession } from '@/integrations/supabase/session';
+import { registerServiceWorker } from '@/lib/serviceWorker';
 import { useAppStore } from '@/store/useAppStore';
 import { colors } from '@/theme';
 
@@ -56,6 +57,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsLoaded) SplashScreen.hideAsync();
   }, [fontsLoaded]);
+
+  // Web: offline app shell for the installed PWA (no-op on phones and in dev).
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
 
   // Drive the active worker/role from the Supabase session (falls back to the
   // Developer dev base when not signed in).

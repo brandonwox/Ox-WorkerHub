@@ -25,6 +25,7 @@ import {
   mediaFileSize,
   stashPhotoFile,
 } from '@/lib/photoFiles';
+import { pruneQueuedFiles, queuedFileUri } from '@/lib/webPhotoStore';
 import {
   loadDataCache,
   persistDataCache,
@@ -3070,7 +3071,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         pendingPhotos: s.pendingPhotos.filter((p) => p.id !== id),
       }));
       persistPendingPhotos(get().pendingPhotos);
-      void discardPhotoFile(pending.localUri);
+      void discardPhotoFile(pending.localUri, pending.id);
       return;
     }
     const photo = state.jobPhotos.find((p) => p.id === id);
@@ -3688,10 +3689,15 @@ const PHOTO_RETRY_MS = 30_000;
 let photoQueueRunning = false;
 let photoRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** Mirror the queue to AsyncStorage. Web is skipped — blob uris die with the page. */
+/**
+ * Mirror the queue to AsyncStorage. On web the uri is left out: it's a
+ * blob/data url that dies with the page (and a data url could blow the
+ * localStorage quota) — the file itself lives in IndexedDB (webPhotoStore).
+ */
 function persistPendingPhotos(pending: PendingJobPhoto[]): void {
-  if (Platform.OS === 'web') return;
-  AsyncStorage.setItem(PENDING_PHOTOS_KEY, JSON.stringify(pending)).catch(
+  const stored =
+    Platform.OS === 'web' ? pending.map((p) => ({ ...p, localUri: '' })) : pending;
+  AsyncStorage.setItem(PENDING_PHOTOS_KEY, JSON.stringify(stored)).catch(
     () => {}
   );
 }
@@ -3699,18 +3705,31 @@ function persistPendingPhotos(pending: PendingJobPhoto[]): void {
 /**
  * Load the persisted queue for `workerId`. Only their own entries return (an
  * upload must run as the photo's owner to pass RLS); anything mid-flight when
- * the app died goes back to 'queued'.
+ * the app died goes back to 'queued'. On web each entry gets a fresh blob url
+ * for its IndexedDB copy; an entry whose file is gone is dropped, and stored
+ * files no entry points at are cleared out.
  */
 async function restorePendingPhotos(
   workerId: string
 ): Promise<PendingJobPhoto[]> {
-  if (Platform.OS === 'web') return [];
   try {
     const raw = await AsyncStorage.getItem(PENDING_PHOTOS_KEY);
-    if (!raw) return [];
-    return (JSON.parse(raw) as PendingJobPhoto[])
+    const all = raw ? (JSON.parse(raw) as PendingJobPhoto[]) : [];
+    const mine = all
       .filter((p) => p.workerId === workerId)
       .map((p) => ({ ...p, state: 'queued' as const }));
+    if (Platform.OS !== 'web') return mine;
+
+    void pruneQueuedFiles([
+      ...all.map((p) => p.id),
+      ...useAppStore.getState().pendingPhotos.map((p) => p.id),
+    ]);
+    const restored: PendingJobPhoto[] = [];
+    for (const p of mine) {
+      const uri = await queuedFileUri(p.id);
+      if (uri) restored.push({ ...p, localUri: uri });
+    }
+    return restored;
   } catch {
     return [];
   }
@@ -3778,7 +3797,7 @@ async function processPhotoQueue(): Promise<void> {
         }));
         persistPendingPhotos(useAppStore.getState().pendingPhotos);
         useAppStore.getState().signalSaved();
-        void discardPhotoFile(current.localUri);
+        void discardPhotoFile(current.localUri, current.id);
       } catch (e) {
         if (!looksLikeNetworkError(e)) {
           // The server REJECTED this photo (policy / bad row) — a retry can
@@ -3790,7 +3809,7 @@ async function processPhotoQueue(): Promise<void> {
             pendingPhotos: s.pendingPhotos.filter((p) => p.id !== next.id),
           }));
           persistPendingPhotos(useAppStore.getState().pendingPhotos);
-          void discardPhotoFile(next.localUri);
+          void discardPhotoFile(next.localUri, next.id);
           continue;
         }
         console.error('Job photo upload failed; retrying shortly:', e);

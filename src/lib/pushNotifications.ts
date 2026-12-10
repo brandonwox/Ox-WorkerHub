@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { getSupabase } from '@/integrations/supabase/client';
+import { unlinkWebPush } from '@/lib/webPush';
 
 /**
  * Phone push registration. On sign-in the app asks for notification
@@ -100,8 +101,15 @@ export async function registerPushToken(workerId: string): Promise<string | null
   }
 }
 
-/** Remove this install's token (call BEFORE signing out — the row is RLS-owned). */
+/**
+ * Remove this install's token (call BEFORE signing out — the row is
+ * RLS-owned). On web: this browser's web push row (see lib/webPush).
+ */
 export async function unregisterPushToken(): Promise<void> {
+  if (Platform.OS === 'web') {
+    await unlinkWebPush();
+    return;
+  }
   const token = registeredToken;
   registeredToken = null;
   if (!token) return;

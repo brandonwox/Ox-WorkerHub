@@ -1,5 +1,4 @@
-import { Platform } from 'react-native';
-
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { AppNotification, AppRole } from '@/types';
 
 export interface NotificationTarget {
@@ -18,11 +17,11 @@ export interface NotificationTarget {
  *    popping that card's right sidebar (never the full-screen page — that's
  *    the mobile sheet). Exception: the scheduler's "Now" ping keeps its
  *    richer jump — the calendar with that card's quick-view POPUP open.
- *    Everything else (native, roles without a work requests page) opens the
+ *    Everything else (the phone layout, roles without a work requests page) opens the
  *    universal work request page. (`oc`/`oj`/`ow` are nonces so re-clicking
  *    a notification for the same target re-opens it.)
- *  - Job notifications open the job: the mobile job details page on native,
- *    or the role's jobs page on web with `openJob` popping the job's
+ *  - Job notifications open the job: the mobile job details page in the phone layout,
+ *    or the role's jobs page on the web console with `openJob` popping the job's
  *    dashboard sidebar (the Finance Manager's jobs page has no sidebar, so
  *    theirs just lands on the list).
  */
@@ -41,7 +40,7 @@ export function notificationTarget(
     const date = typeof n.data?.date === 'string' ? n.data.date : undefined;
     if (!date || role !== 'field_super') return null;
     return {
-      pathname: Platform.OS === 'web' ? '/field-super-calendar' : '/calendar',
+      pathname: usesDesktopLayout() ? '/field-super-calendar' : '/calendar',
       params: { highlight: date, hl: nonce },
     };
   }
@@ -49,7 +48,7 @@ export function notificationTarget(
   if (
     n.type === 'work_request_now' &&
     role === 'scheduler' &&
-    Platform.OS === 'web' &&
+    usesDesktopLayout() &&
     workRequestId
   ) {
     return {
@@ -58,7 +57,7 @@ export function notificationTarget(
     };
   }
   if (workRequestId) {
-    if (Platform.OS === 'web') {
+    if (usesDesktopLayout()) {
       const workRequestsPage: Partial<Record<AppRole, string>> = {
         scheduler: '/scheduler-work-requests',
         field_super: '/field-super-work-requests',
@@ -74,7 +73,7 @@ export function notificationTarget(
     return { pathname: '/work-request/[id]', params: { id: workRequestId } };
   }
   if (jobId) {
-    if (Platform.OS !== 'web') {
+    if (!usesDesktopLayout()) {
       return { pathname: '/job-site/[id]', params: { id: jobId } };
     }
     const jobsPage: Partial<Record<AppRole, string>> = {

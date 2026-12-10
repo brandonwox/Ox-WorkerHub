@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import {
   Linking,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { useAppStore } from '@/store/useAppStore';
 import { colors, fonts, radii, spacing, themed } from '@/theme';
 import { Crew, DailyCrew, Worker } from '@/types';
@@ -160,7 +160,7 @@ export function CrewStatusLine({ installerId, date, dateLabel }: Props) {
   }, [crews, dailyCrews, assignments, workers, installerId, date]);
 
   const call = (phone: string) => {
-    if (Platform.OS === 'web') return;
+    if (usesDesktopLayout()) return;
     void Linking.openURL(`tel:${phone.replace(/[^+\d]/g, '')}`);
   };
 
@@ -227,7 +227,7 @@ export function CrewStatusLine({ installerId, date, dateLabel }: Props) {
                   </View>
                   {group.members.map((m) => {
                     const me = m.worker.id === installerId;
-                    const canCall = !!m.worker.phone && !me && Platform.OS !== 'web';
+                    const canCall = !!m.worker.phone && !me && !usesDesktopLayout();
                     return (
                       <Pressable
                         key={m.worker.id}

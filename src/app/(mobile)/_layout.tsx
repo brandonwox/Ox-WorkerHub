@@ -1,13 +1,15 @@
 import { Feather } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Redirect, Tabs, usePathname } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MobileNotificationsBell } from '@/components/mobile/MobileNotificationsBell';
 import { NotificationToaster } from '@/components/NotificationToaster';
+import { WebPushBanner } from '@/components/notifications/WebPushControl';
 import { UndefinedStatusCatchUp } from '@/components/UndefinedStatusCatchUp';
 import { SyncStatusChip } from '@/components/SyncStatusChip';
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import {
   desktopHomeHref,
   MOBILE_NAV,
@@ -74,15 +76,21 @@ function IslandTabBar({
   };
 
   return (
-    <View
-      style={[styles.barRow, { marginBottom: insets.bottom + spacing.xs }]}
-    >
-      <View style={[styles.island, styles.islandPages]}>
-        {pages.map((r) => renderTab(r))}
-      </View>
-      <View style={styles.island}>
-        <MobileNotificationsBell />
-        {settings && renderTab(settings, true)}
+    <View>
+      {/* Web app on a phone: "Turn on notifications" / "Add to Home Screen"
+          nudge, in flow above the bar so screens end above it (renders
+          nothing on native). */}
+      <WebPushBanner variant="card" />
+      <View
+        style={[styles.barRow, { marginBottom: insets.bottom + spacing.xs }]}
+      >
+        <View style={[styles.island, styles.islandPages]}>
+          {pages.map((r) => renderTab(r))}
+        </View>
+        <View style={styles.island}>
+          <MobileNotificationsBell />
+          {settings && renderTab(settings, true)}
+        </View>
       </View>
     </View>
   );
@@ -109,10 +117,11 @@ export default function MobileTabsLayout() {
     return <Redirect href="/set-password" />;
   }
 
-  // The split is by form factor, not role: web is the desktop console, native
-  // is the tabs. A web visit landing here bounces to the role's console home.
+  // The split is by form factor, not role: phones (native, or the web app on
+  // a phone) get these tabs; a computer/tablet browser landing here bounces to
+  // the role's console home (lib/layoutMode).
   const role = worker.role;
-  if (Platform.OS === 'web') {
+  if (usesDesktopLayout()) {
     return <Redirect href={desktopHomeHref(role)} />;
   }
 

@@ -3,7 +3,6 @@ import { formatDistanceToNow, isToday } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
-  Platform,
   Pressable,
   ScrollView,
   StyleProp,
@@ -13,6 +12,7 @@ import {
   View,
 } from 'react-native';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { workRequestStatusColors } from '@/components/StatusPill';
 import {
   useAppStore,
@@ -338,7 +338,7 @@ function NotificationItem({
   const [hovered, setHovered] = useState(false);
   // No hover on touch — the dismiss X stays visible on native instead of
   // living behind the web hover swap.
-  const touch = Platform.OS !== 'web';
+  const touch = !usesDesktopLayout();
   return (
     <Pressable
       style={({ pressed }) => [

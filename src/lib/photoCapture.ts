@@ -1,5 +1,6 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 /**
  * Image intake for job photos: everything that enters the upload queue funnels
@@ -29,14 +30,18 @@ export async function compressJobPhoto(
 }
 
 /**
- * Open the OS camera to take ONE photo (native only) and return its compressed
- * local uri. Returns null when cancelled or permission is denied. Used for
+ * Open the OS camera to take ONE photo and return its compressed local uri.
+ * On web (a phone running the web app) the browser's file input opens the
+ * phone camera directly; it needs no camera permission, and asking for one
+ * first would use up the tap the browser requires to open the camera. Returns null when cancelled or permission is denied. Used for
  * single reference shots (e.g. the flashing material photo) — the multi-shot
  * in-app camera lives at /camera/[jobId].
  */
 export async function captureSingleJobPhoto(): Promise<string | null> {
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) return null;
+  if (Platform.OS !== 'web') {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) return null;
+  }
   const result = await ImagePicker.launchCameraAsync({
     mediaTypes: ['images'],
     quality: 1,
@@ -96,8 +101,30 @@ export async function pickJobPhotos(): Promise<PickedJobMedia[]> {
       ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
   });
   if (result.canceled) return [];
+  return toQueueItems(result.assets);
+}
+
+/**
+ * Web only (a phone running the web app): open the phone camera through the
+ * browser for ONE photo or video, ready for the upload queue — the web
+ * stand-in for the in-app camera (see components/photos/WebCaptureScreen).
+ * Must be called straight from a tap. Returns [] when cancelled.
+ */
+export async function captureJobMediaWeb(): Promise<PickedJobMedia[]> {
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images', 'videos'],
+    quality: 1,
+  });
+  if (result.canceled) return [];
+  return toQueueItems(result.assets);
+}
+
+/** Compress images; pass videos through (addJobPhotos enforces the size cap). */
+async function toQueueItems(
+  assets: ImagePicker.ImagePickerAsset[]
+): Promise<PickedJobMedia[]> {
   const items: PickedJobMedia[] = [];
-  for (const asset of result.assets) {
+  for (const asset of assets) {
     if (asset.type === 'video') {
       items.push({ uri: asset.uri, isVideo: true });
       continue;

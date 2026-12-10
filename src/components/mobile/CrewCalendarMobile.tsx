@@ -3,7 +3,6 @@ import { format, isToday, isValid, parseISO } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -24,6 +23,7 @@ import {
 } from '@/store/useAppStore';
 import { colors, fonts, radii, spacing, themed } from '@/theme';
 import { Crew, DailyCrew, WorkRequest } from '@/types';
+import { confirmAction } from '@/utils/confirmAction';
 import { buildCrewColorMap, crewColorFrom, withAlpha } from '@/utils/crewColors';
 import { activeWorkRequests } from '@/utils/jobArchive';
 import { workRequestJobsLabel } from '@/utils/workRequestJobs';
@@ -145,21 +145,20 @@ export function CrewCalendarMobile({
   );
 
   const confirmUnassign = (workRequestId: string, cardTitle: string) => {
-    Alert.alert('Remove from calendar?', `“${cardTitle}” goes back to the backlog.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        // Same rule as the desktop board: pulling a card off the calendar
-        // removes it everywhere — every crew AND (for a stretched request)
-        // every covered day, so a multi-day span can never be left split.
-        onPress: () =>
-          useAppStore
-            .getState()
-            .assignments.filter((a) => a.workRequestId === workRequestId)
-            .forEach((a) => unassignWorkRequest(a.id)),
-      },
-    ]);
+    confirmAction({
+      title: 'Remove from calendar?',
+      message: `“${cardTitle}” goes back to the backlog.`,
+      confirmLabel: 'Remove',
+      destructive: true,
+      // Same rule as the desktop board: pulling a card off the calendar
+      // removes it everywhere — every crew AND (for a stretched request)
+      // every covered day, so a multi-day span can never be left split.
+      onConfirm: () =>
+        useAppStore
+          .getState()
+          .assignments.filter((a) => a.workRequestId === workRequestId)
+          .forEach((a) => unassignWorkRequest(a.id)),
+    });
   };
 
   const dayLabel = isToday(selectedDate)

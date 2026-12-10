@@ -3,7 +3,6 @@ import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import {
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { useJobPhotos } from '@/components/photos/useJobPhotos';
 import {
   captureSingleJobPhoto,
@@ -169,7 +169,7 @@ export function LayoutPlanBanner({ job, kind }: Props) {
     onPress: () => void | Promise<void>;
   }[] = [
     // No live camera on web — the picker covers it there.
-    ...(Platform.OS !== 'web'
+    ...(!usesDesktopLayout()
       ? [
           {
             key: 'take',

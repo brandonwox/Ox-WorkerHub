@@ -6,7 +6,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +15,7 @@ import {
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { ZoomableImage } from '@/components/photos/ZoomableImage';
 import {
@@ -467,7 +467,7 @@ export function JobDocumentsSection({ jobId }: Props) {
                   />
                 ) : null}
                 <View style={styles.fileButtons}>
-                  {Platform.OS !== 'web' && (
+                  {!usesDesktopLayout() && (
                     <Pressable
                       style={({ pressed }) => [
                         styles.fileButton,
@@ -852,7 +852,7 @@ const styles = themed(() =>
     },
     viewerTopBar: {
       position: 'absolute',
-      top: Platform.OS === 'web' ? spacing.lg : spacing.xxl + spacing.lg,
+      top: usesDesktopLayout() ? spacing.lg : spacing.xxl + spacing.lg,
       left: spacing.lg,
       right: spacing.lg,
       flexDirection: 'row',

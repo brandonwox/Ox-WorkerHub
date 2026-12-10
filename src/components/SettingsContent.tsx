@@ -17,6 +17,7 @@ import {
   NOTIFICATION_TYPE_LABELS,
   ROLE_NOTIFICATION_TYPES,
 } from '@/components/notifications/NotificationList';
+import { WebPushSettingsRow } from '@/components/notifications/WebPushControl';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { updatePassword } from '@/integrations/supabase';
 import { ROLE_LABELS } from '@/roles';
@@ -219,6 +220,8 @@ export function SettingsContent({ personalInfoSubPage = false }: Props) {
       {ROLE_NOTIFICATION_TYPES[user.role].length > 0 && (
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>Notifications</Text>
+          {/* Web only: turn device (push) notifications on/off here. */}
+          <WebPushSettingsRow />
           <Text style={styles.notificationHint}>
             Turn a type off to stop its pop-up and sound on this device — it
             still appears on the notification bell.

@@ -1,13 +1,13 @@
 import { Redirect, Slot, usePathname } from 'expo-router';
-import { Platform } from 'react-native';
 
 import { ConsoleShell } from '@/components/desktop/ConsoleShell';
 import { NotificationToaster } from '@/components/NotificationToaster';
 import { UndefinedStatusCatchUp } from '@/components/UndefinedStatusCatchUp';
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { DESKTOP_NAV, roleCanAccessPath, roleHomeHref } from '@/roles';
 import { useAppStore, useCurrentWorker } from '@/store/useAppStore';
 
-/** Wide desktop console — the web layout for every role. */
+/** Wide desktop console — the web layout for every role on a computer/tablet. */
 export default function DesktopLayout() {
   const authResolved = useAppStore((s) => s.authResolved);
   const authWorker = useAppStore((s) => s.authWorker);
@@ -28,9 +28,10 @@ export default function DesktopLayout() {
     return <Redirect href="/set-password" />;
   }
 
-  // The split is by form factor, not role: phones/tablets get the mobile tabs,
-  // the web build gets this console.
-  if (Platform.OS !== 'web') {
+  // The split is by form factor, not role: phones (native, or the web app on
+  // a phone) get the mobile tabs, computers/tablets on web get this console
+  // (lib/layoutMode).
+  if (!usesDesktopLayout()) {
     return <Redirect href="/" />;
   }
 

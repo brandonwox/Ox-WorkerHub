@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { DropdownPortal } from '@/components/desktop/DropdownPortal';
 import { CollapsibleIssueList } from '@/components/issues/CollapsibleIssueList';
@@ -332,7 +333,7 @@ export default function JobDetailsScreen() {
   // Field Supers have a Calendar tab; the Scheduler's calendar IS their home
   // tab. Installers (agenda only) get the label without the link.
   const canViewCalendar =
-    Platform.OS !== 'web' && (role === 'field_super' || role === 'scheduler');
+    !usesDesktopLayout() && (role === 'field_super' || role === 'scheduler');
   const viewOnCalendar = () => {
     if (scheduledDates.length === 0) return;
     const today = format(new Date(), 'yyyy-MM-dd');
@@ -372,7 +373,7 @@ export default function JobDetailsScreen() {
   // on web. Photos carry the task id (and the work request/job links as usual).
   const takeTaskPhotos = async (taskId: string) => {
     if (!job.jobId) return;
-    if (Platform.OS !== 'web') {
+    if (!usesDesktopLayout()) {
       router.push({
         pathname: '/camera/[jobId]',
         params: { jobId: job.jobId, workRequestId: job.id, taskId },
@@ -708,7 +709,7 @@ export default function JobDetailsScreen() {
           {parentJob && (
             <Pressable
               style={({ pressed }) => [pressed && styles.countPressed]}
-              disabled={!fieldSuper?.phone || Platform.OS === 'web'}
+              disabled={!fieldSuper?.phone || usesDesktopLayout()}
               onPress={callFieldSuper}
             >
               <InfoRow icon="user" label="Field Super" value={fieldSuperLabel} />
@@ -1050,7 +1051,7 @@ export default function JobDetailsScreen() {
               </View>
             </View>
             <View style={styles.photoButtonsRow}>
-              {Platform.OS !== 'web' && (
+              {!usesDesktopLayout() && (
                 <Pressable
                   style={({ pressed }) => [
                     styles.cameraButton,
@@ -1184,7 +1185,7 @@ export default function JobDetailsScreen() {
               <Feather name="map-pin" size={15} color={colors.primary} />
               <Text style={styles.mapsButtonText}>Google Maps</Text>
             </Pressable>
-            {Platform.OS !== 'web' && (
+            {!usesDesktopLayout() && (
               <Pressable
                 style={({ pressed }) => [
                   styles.mapsButton,
@@ -1320,8 +1321,8 @@ const styles = themed(() => StyleSheet.create({
   sheetCard: {
     flex: 1,
     backgroundColor: colors.background,
-    borderTopLeftRadius: Platform.OS === 'web' ? 0 : 20,
-    borderTopRightRadius: Platform.OS === 'web' ? 0 : 20,
+    borderTopLeftRadius: usesDesktopLayout() ? 0 : 20,
+    borderTopRightRadius: usesDesktopLayout() ? 0 : 20,
     overflow: 'hidden',
   },
   center: {

@@ -3,7 +3,6 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { usesDesktopLayout } from '@/lib/layoutMode';
 import { ZoomableImage } from '@/components/photos/ZoomableImage';
 import { captureSingleJobPhoto, pickSingleJobPhoto } from '@/lib/photoCapture';
 import { useAppStore } from '@/store/useAppStore';
@@ -69,7 +69,7 @@ export function FlashingPhotoField({ job, editable = false }: Props) {
 
       {editable && (
         <View style={styles.buttons}>
-          {Platform.OS !== 'web' && (
+          {!usesDesktopLayout() && (
             <Pressable
               style={({ pressed }) => [styles.button, pressed && styles.pressed]}
               onPress={() => save(captureSingleJobPhoto)}
@@ -178,7 +178,7 @@ const styles = themed(() => StyleSheet.create({
   },
   viewerTopBar: {
     position: 'absolute',
-    top: Platform.OS === 'web' ? spacing.lg : spacing.xxl + spacing.lg,
+    top: usesDesktopLayout() ? spacing.lg : spacing.xxl + spacing.lg,
     left: spacing.lg,
     right: spacing.lg,
     flexDirection: 'row',
@@ -211,7 +211,7 @@ const styles = themed(() => StyleSheet.create({
     bottom: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     padding: spacing.lg,
-    paddingBottom: Platform.OS === 'web' ? spacing.lg : spacing.xl + spacing.md,
+    paddingBottom: usesDesktopLayout() ? spacing.lg : spacing.xl + spacing.md,
   },
   viewerCaption: {
     color: darkColors.textPrimary,
