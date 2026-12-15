@@ -1,6 +1,8 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+DEPLOYED 2026-12-15 ~4:20 PM Mountain (agent, at Brandon's request "Push to Live now" — web only, no DB change): Pass 73 committed as 5ee77ce and pushed to Dev and Live (Cloudflare web build). Test: close the installed app from the app switcher and reopen it; the ribbon should open on this week.
+
 Pass 73 — Week ribbon opens on the current week in the web app (requested in-session 2026-12-15: "Why is the week ribbon going back to october every time I open the app, it should open up on the current week.")
 - CAUSE: the ribbon is a sideways list of 17 weeks (8 back, this week, 8 ahead) that starts on the middle one via FlatList initialScrollIndex. In the installed iPhone web app that starting scroll didn't land, so it opened on the first week, Oct 20 ("October 2026").
 - FIX (src/components/WeekRibbon.tsx): on web the list scrolls to its opening week explicitly once it has a width, and again at 150 ms and 500 ms as the first layouts settle, unless the ribbon has been touched (so a swipe is never yanked back). Native unchanged.
