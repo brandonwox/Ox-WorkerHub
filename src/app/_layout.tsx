@@ -20,7 +20,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardDoneBar } from '@/components/KeyboardDoneBar';
 import { PushRegistrar } from '@/components/PushRegistrar';
 import { useSupabaseSession } from '@/integrations/supabase/session';
-import { usesDesktopLayout } from '@/lib/layoutMode';
 import { registerServiceWorker } from '@/lib/serviceWorker';
 import { useAppStore } from '@/store/useAppStore';
 import { colors, pageBackgrounds } from '@/theme';
@@ -74,16 +73,13 @@ export default function RootLayout() {
   const scheme = useAppStore((s) => s.theme);
   const pathname = usePathname();
 
-  // Web: the page behind the app, the status-bar strip and the browser's theme
-  // color follow the theme — see +html.tsx for why they matter on an
-  // installed iPhone/iPad app. The strip matches what sits under the status
-  // bar: the console's top bar, or the phone screens' background.
+  // Web: the page behind the app and the browser's theme color follow the
+  // theme — see +html.tsx for why the page color matters on an installed
+  // iPhone/iPad app.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const bg = pageBackgrounds[scheme];
-    const root = document.documentElement.style;
-    root.setProperty('--wh-page-bg', bg);
-    root.setProperty('--wh-status-bg', usesDesktopLayout() ? colors.surface : bg);
+    document.documentElement.style.setProperty('--wh-page-bg', bg);
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', bg);
