@@ -22,7 +22,7 @@ import { PushRegistrar } from '@/components/PushRegistrar';
 import { useSupabaseSession } from '@/integrations/supabase/session';
 import { registerServiceWorker } from '@/lib/serviceWorker';
 import { useAppStore } from '@/store/useAppStore';
-import { colors } from '@/theme';
+import { colors, pageBackgrounds } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -72,6 +72,17 @@ export default function RootLayout() {
   // keyed by it: switching remounts everything with fresh colors.
   const scheme = useAppStore((s) => s.theme);
   const pathname = usePathname();
+
+  // Web: the page behind the app (and the browser's theme color) follow the
+  // theme — see +html.tsx for why it matters on an installed iPhone app.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const bg = pageBackgrounds[scheme];
+    document.documentElement.style.setProperty('--wh-page-bg', bg);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', bg);
+  }, [scheme]);
   const router = useRouter();
 
   // Remounting the Stack resets navigation to the initial route, so remember

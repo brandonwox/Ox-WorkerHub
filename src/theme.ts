@@ -154,6 +154,15 @@ export function themed<T extends object>(create: () => T): T {
  */
 export const darkColors: Palette = darkPalette;
 
+/**
+ * The page background per scheme, fixed — for the web HTML shell (+html.tsx),
+ * which renders before the store and its theme exist.
+ */
+export const pageBackgrounds: Record<ThemeScheme, string> = {
+  dark: darkPalette.background,
+  light: lightPalette.background,
+};
+
 export const fonts = {
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
