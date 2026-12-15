@@ -17,6 +17,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { usesDesktopLayout } from '@/lib/layoutMode';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
+import {
+  SubJobRollupToggle,
+  SubJobTag,
+  useSubJobRollup,
+} from '@/components/jobsite/SubJobRollup';
 import { ZoomableImage } from '@/components/photos/ZoomableImage';
 import {
   captureSingleJobPhoto,
@@ -66,6 +71,10 @@ const KIND_META: Record<
  * creator, the Operator, and Field Supers (their job scope; RLS matches).
  * Deleting a job's last layout-plan document brings that warning banner back
  * (unless "layout plans not necessary" was chosen).
+ *
+ * On a master job the "Include sub-jobs" toggle (on by default) also lists
+ * every active sub-job's documents, each tagged with its sub-job; new
+ * documents created here still belong to the master job.
  */
 export function JobDocumentsSection({ jobId }: Props) {
   const { width, height } = useWindowDimensions();
@@ -77,14 +86,16 @@ export function JobDocumentsSection({ jobId }: Props) {
   const updateJobDocument = useAppStore((s) => s.updateJobDocument);
   const deleteJobDocument = useAppStore((s) => s.deleteJobDocument);
   const isOnline = useAppStore((s) => s.isOnline);
+  const job = useAppStore((s) => s.jobs.find((j) => j.id === jobId));
+  const rollup = useSubJobRollup(job);
 
-  const docs = useMemo(
-    () =>
-      jobDocuments
-        .filter((d) => d.jobId === jobId)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [jobDocuments, jobId]
-  );
+  const { docs, subJobDocCount } = useMemo(() => {
+    const picked = rollup.pick(jobDocuments, (d) => [d.jobId]);
+    return {
+      docs: picked.items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      subJobDocCount: picked.subJobCount,
+    };
+  }, [jobDocuments, rollup]);
 
   const canCreate = role !== 'installer';
   // Edit/delete: the creator, the Operator, or a Field Super (any job — a
@@ -243,115 +254,125 @@ export function JobDocumentsSection({ jobId }: Props) {
           </Pressable>
         )}
       </View>
+      <SubJobRollupToggle rollup={rollup} count={subJobDocCount} />
 
       {docs.length === 0 ? (
         <Text style={styles.emptyText}>No documents yet.</Text>
       ) : (
-        docs.map((doc) => (
-          <View key={doc.id} style={styles.docCard}>
-            <Pressable
-              style={({ pressed }) => [styles.docRow, pressed && styles.pressed]}
-              onPress={() => openDoc(doc)}
-            >
-              <View style={styles.docIcon}>
-                <Feather
-                  name={KIND_META[doc.kind].icon}
-                  size={16}
-                  color={colors.primary}
-                />
-              </View>
-              <View style={styles.docText}>
-                {/* Typed documents lead with the type so installers can spot
-                    e.g. every Window Layout Plan at a glance. */}
-                {doc.docType && (
-                  <Text style={styles.docTypeTag} numberOfLines={1}>
-                    {JOB_DOCUMENT_TYPE_LABELS[doc.docType]}
+        docs.map((doc) => {
+          const subJobLabel = rollup.tagFor([doc.jobId]);
+          return (
+            <View key={doc.id} style={styles.docCard}>
+              <Pressable
+                style={({ pressed }) => [styles.docRow, pressed && styles.pressed]}
+                onPress={() => openDoc(doc)}
+              >
+                <View style={styles.docIcon}>
+                  <Feather
+                    name={KIND_META[doc.kind].icon}
+                    size={16}
+                    color={colors.primary}
+                  />
+                </View>
+                <View style={styles.docText}>
+                  {/* Typed documents lead with the type so installers can spot
+                      e.g. every Window Layout Plan at a glance; a sub-job's
+                      document (rolled into its master) carries its tag. */}
+                  {(subJobLabel || doc.docType) && (
+                    <View style={styles.docTagRow}>
+                      {subJobLabel && <SubJobTag label={subJobLabel} />}
+                      {doc.docType && (
+                        <Text style={styles.docTypeTag} numberOfLines={1}>
+                          {JOB_DOCUMENT_TYPE_LABELS[doc.docType]}
+                        </Text>
+                      )}
+                    </View>
+                  )}
+                  <Text style={styles.docTitle} numberOfLines={1}>
+                    {doc.title}
                   </Text>
-                )}
-                <Text style={styles.docTitle} numberOfLines={1}>
-                  {doc.title}
-                </Text>
-                <Text style={styles.docMeta} numberOfLines={1}>
-                  {KIND_META[doc.kind].label} · {workerName(doc.workerId)} ·{' '}
-                  {format(parseISO(doc.createdAt), 'MMM d, yyyy')}
-                </Text>
-              </View>
-              {/* Edit + two-tap delete, only for viewers who may manage the
-                  document (nested Pressables capture their own taps). */}
-              {canManage(doc) && (
-                <>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.docActionButton,
-                      pressed && styles.pressed,
-                    ]}
-                    hitSlop={6}
-                    onPress={() => startEdit(doc)}
-                    accessibilityLabel={`Edit "${doc.title}"`}
-                  >
-                    <Feather
-                      name="edit-2"
-                      size={14}
-                      color={colors.textTertiary}
-                    />
-                  </Pressable>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.docActionButton,
-                      confirmDeleteId === doc.id && styles.docDeleteArmed,
-                      pressed && styles.pressed,
-                    ]}
-                    hitSlop={6}
-                    onPress={() => {
-                      if (confirmDeleteId === doc.id) {
-                        setConfirmDeleteId(null);
-                        deleteJobDocument(doc.id);
-                      } else {
-                        setConfirmDeleteId(doc.id);
-                      }
-                    }}
-                    accessibilityLabel={
-                      confirmDeleteId === doc.id
-                        ? `Tap again to delete "${doc.title}"`
-                        : `Delete "${doc.title}"`
-                    }
-                  >
-                    <Feather
-                      name="trash-2"
-                      size={14}
-                      color={
+                  <Text style={styles.docMeta} numberOfLines={1}>
+                    {KIND_META[doc.kind].label} · {workerName(doc.workerId)} ·{' '}
+                    {format(parseISO(doc.createdAt), 'MMM d, yyyy')}
+                  </Text>
+                </View>
+                {/* Edit + two-tap delete, only for viewers who may manage the
+                    document (nested Pressables capture their own taps). */}
+                {canManage(doc) && (
+                  <>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.docActionButton,
+                        pressed && styles.pressed,
+                      ]}
+                      hitSlop={6}
+                      onPress={() => startEdit(doc)}
+                      accessibilityLabel={`Edit "${doc.title}"`}
+                    >
+                      <Feather
+                        name="edit-2"
+                        size={14}
+                        color={colors.textTertiary}
+                      />
+                    </Pressable>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.docActionButton,
+                        confirmDeleteId === doc.id && styles.docDeleteArmed,
+                        pressed && styles.pressed,
+                      ]}
+                      hitSlop={6}
+                      onPress={() => {
+                        if (confirmDeleteId === doc.id) {
+                          setConfirmDeleteId(null);
+                          deleteJobDocument(doc.id);
+                        } else {
+                          setConfirmDeleteId(doc.id);
+                        }
+                      }}
+                      accessibilityLabel={
                         confirmDeleteId === doc.id
-                          ? colors.textOnAccent
-                          : colors.textTertiary
+                          ? `Tap again to delete "${doc.title}"`
+                          : `Delete "${doc.title}"`
                       }
-                    />
-                  </Pressable>
-                </>
+                    >
+                      <Feather
+                        name="trash-2"
+                        size={14}
+                        color={
+                          confirmDeleteId === doc.id
+                            ? colors.textOnAccent
+                            : colors.textTertiary
+                        }
+                      />
+                    </Pressable>
+                  </>
+                )}
+                <Feather
+                  name={
+                    doc.kind === 'text'
+                      ? openTextId === doc.id
+                        ? 'chevron-up'
+                        : 'chevron-down'
+                      : doc.kind === 'pdf'
+                        ? 'external-link'
+                        : 'maximize-2'
+                  }
+                  size={15}
+                  color={colors.textTertiary}
+                />
+              </Pressable>
+              {doc.kind === 'text' && openTextId === doc.id && (
+                <Text style={styles.docBody}>{doc.body}</Text>
               )}
-              <Feather
-                name={
-                  doc.kind === 'text'
-                    ? openTextId === doc.id
-                      ? 'chevron-up'
-                      : 'chevron-down'
-                    : doc.kind === 'pdf'
-                      ? 'external-link'
-                      : 'maximize-2'
-                }
-                size={15}
-                color={colors.textTertiary}
-              />
-            </Pressable>
-            {doc.kind === 'text' && openTextId === doc.id && (
-              <Text style={styles.docBody}>{doc.body}</Text>
-            )}
-            {doc.kind !== 'text' && !isOnline && (
-              <Text style={styles.offlineHint}>
-                Connect to the internet to open this document.
-              </Text>
-            )}
-          </View>
-        ))
+              {doc.kind !== 'text' && !isOnline && (
+                <Text style={styles.offlineHint}>
+                  Connect to the internet to open this document.
+                </Text>
+              )}
+            </View>
+          );
+        })
       )}
 
       {/* Kind menu: Photo / PDF / Text. */}
@@ -640,7 +661,14 @@ const styles = themed(() =>
       fontFamily: fonts.semiBold,
       fontSize: 14,
     },
+    docTagRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginBottom: 1,
+    },
     docTypeTag: {
+      flexShrink: 1,
       color: colors.primary,
       fontFamily: fonts.semiBold,
       fontSize: 10,

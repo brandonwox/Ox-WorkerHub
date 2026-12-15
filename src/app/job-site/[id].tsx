@@ -26,6 +26,11 @@ import { JobDocumentsSection } from '@/components/jobsite/JobDocumentsSection';
 import { JobTodosSection } from '@/components/jobsite/JobTodosSection';
 import { FlashingMaterialBanner } from '@/components/jobsite/FlashingMaterialBanner';
 import { LayoutPlanBanner } from '@/components/jobsite/LayoutPlanBanner';
+import {
+  SubJobRollupToggle,
+  SubJobTag,
+  useSubJobRollup,
+} from '@/components/jobsite/SubJobRollup';
 import { CreateSubJobSheet } from '@/components/mobile/CreateSubJobSheet';
 import { CreateWorkRequestSheet } from '@/components/mobile/CreateWorkRequestSheet';
 import { JobPhotoGrid } from '@/components/photos/JobPhotoGrid';
@@ -49,6 +54,7 @@ import {
 import { Job } from '@/types';
 import { formatCountLine, jobCounts } from '@/utils/jobCounts';
 import { isTodoPhoto } from '@/utils/jobTodos';
+import { workRequestJobIds } from '@/utils/workRequestJobs';
 
 type SectionKey = 'issues' | 'documents' | 'work requests' | 'subjobs' | 'todos';
 
@@ -106,14 +112,21 @@ export default function JobSiteScreen() {
   // Pictures filters: by work-request scope, plus SGD videos.
   const photoFilter = usePhotoScopeFilter(wallPhotos);
 
-  // This job's issues from every work request, newest first; split by status below.
-  const issues = useMemo(
-    () =>
-      jobIssues
-        .filter((issue) => issue.jobId === job?.id)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [jobIssues, job?.id]
-  );
+  // Master jobs roll their sub-jobs' work requests / issues / documents into
+  // those sections while the "Include sub-jobs" toggle is on (the default).
+  const rollup = useSubJobRollup(job);
+
+  // This job's issues from every work request (+ its sub-jobs' while rolled
+  // in), newest first; split by status below.
+  const { issues, subJobIssueCount } = useMemo(() => {
+    const picked = rollup.pick(jobIssues, (issue) => [issue.jobId]);
+    return {
+      issues: picked.items.sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      ),
+      subJobIssueCount: picked.subJobCount,
+    };
+  }, [jobIssues, rollup]);
   const openIssues = useMemo(
     () => issues.filter((issue) => issue.status === 'open'),
     [issues]
@@ -123,19 +136,21 @@ export default function JobSiteScreen() {
     [issues]
   );
 
-  const jobWorkRequests = useMemo(
-    () =>
-      workRequests
-        .filter((card) => card.jobId === job?.id)
-        .sort((a, b) =>
-          (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
-        ),
-    [workRequests, job?.id]
-  );
+  // Cards linked to this job — including multi-sub-job cards that list it
+  // among their links, not just as the primary jobId.
+  const { jobWorkRequests, subJobWorkRequestCount } = useMemo(() => {
+    const picked = rollup.pick(workRequests, workRequestJobIds);
+    return {
+      jobWorkRequests: picked.items.sort((a, b) =>
+        (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+      ),
+      subJobWorkRequestCount: picked.subJobCount,
+    };
+  }, [workRequests, rollup]);
 
   const documentCount = useMemo(
-    () => jobDocuments.filter((d) => d.jobId === job?.id).length,
-    [jobDocuments, job?.id]
+    () => rollup.pick(jobDocuments, (d) => [d.jobId]).items.length,
+    [jobDocuments, rollup]
   );
 
   // This job's sub-jobs (for the Sub-Jobs section) and — when the job IS a
@@ -567,6 +582,7 @@ export default function JobSiteScreen() {
                 <Text style={styles.addIssueText}>Issue</Text>
               </Pressable>
             </View>
+            <SubJobRollupToggle rollup={rollup} count={subJobIssueCount} />
             {openIssues.length === 0 && resolvedIssues.length === 0 && (
               <Text style={styles.emptyText}>No issues.</Text>
             )}
@@ -579,6 +595,7 @@ export default function JobSiteScreen() {
                     issue={issue}
                     editable
                     showWorkRequestLink
+                    subJobLabel={rollup.tagFor([issue.jobId])}
                     onPhotoPress={(photo, all) =>
                       setViewer({
                         photos: all,
@@ -614,6 +631,7 @@ export default function JobSiteScreen() {
                       key={issue.id}
                       issue={issue}
                       showWorkRequestLink
+                      subJobLabel={rollup.tagFor([issue.jobId])}
                       onPhotoPress={(photo, all) =>
                         setViewer({
                           photos: all,
@@ -646,12 +664,17 @@ export default function JobSiteScreen() {
                 </Pressable>
               )}
             </View>
+            <SubJobRollupToggle
+              rollup={rollup}
+              count={subJobWorkRequestCount}
+            />
             {jobWorkRequests.length === 0 ? (
               <Text style={styles.emptyText}>No work requests yet.</Text>
             ) : (
               jobWorkRequests.map((card) => {
                 const tasks = card.tasks ?? [];
                 const done = tasks.filter((t) => t.done).length;
+                const subJobLabel = rollup.tagFor(workRequestJobIds(card));
                 return (
                   <Pressable
                     key={card.id}
@@ -670,10 +693,15 @@ export default function JobSiteScreen() {
                       <Text style={styles.workRequestTitle} numberOfLines={1}>
                         {card.title}
                       </Text>
-                      {tasks.length > 0 && (
-                        <Text style={styles.workRequestMeta}>
-                          {done}/{tasks.length} tasks
-                        </Text>
+                      {(subJobLabel || tasks.length > 0) && (
+                        <View style={styles.workRequestMetaRow}>
+                          {subJobLabel && <SubJobTag label={subJobLabel} />}
+                          {tasks.length > 0 && (
+                            <Text style={styles.workRequestMeta}>
+                              {done}/{tasks.length} tasks
+                            </Text>
+                          )}
+                        </View>
                       )}
                     </View>
                     <StatusPill status={card.status} />
@@ -1288,6 +1316,11 @@ const styles = themed(() => StyleSheet.create({
     color: colors.textPrimary,
     fontFamily: fonts.semiBold,
     fontSize: 14,
+  },
+  workRequestMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   workRequestMeta: {
     color: colors.textTertiary,

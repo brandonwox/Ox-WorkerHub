@@ -906,6 +906,11 @@ interface AppState {
   hideWeekends: boolean;
   /** The calendar board's crew / panel setup — a per-device preference. */
   calendarView: CalendarViewPrefs;
+  /**
+   * A master job's Work Requests / Issues / Documents sections also list
+   * their sub-jobs' items — a per-device preference, on by default.
+   */
+  includeSubJobItems: boolean;
 
   /** Switch the dark/light theme and persist the choice on this device. */
   setTheme: (scheme: ThemeScheme) => void;
@@ -913,6 +918,8 @@ interface AppState {
   setHideWeekends: (hide: boolean) => void;
   /** Save the calendar board's crew / panel setup on this device (no-op when unchanged). */
   setCalendarView: (view: CalendarViewPrefs) => void;
+  /** Roll sub-job items into a master job's sections (or not); persisted on this device. */
+  setIncludeSubJobItems: (include: boolean) => void;
   /** Developer-only "View as": impersonate a role for the UI (or null for none). */
   setViewAs: (userId: string | null) => void;
   /** Bump `savedTick` — called by the write helper after a successful DB write. */
@@ -1366,6 +1373,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   flashTick: 0,
   theme: 'dark',
   hideWeekends: false,
+  includeSubJobItems: true,
   calendarView: {
     hiddenCrewIds: [],
     activeCrewIds: [],
@@ -1399,6 +1407,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (get().hideWeekends === hide) return;
     set({ hideWeekends: hide });
     AsyncStorage.setItem(HIDE_WEEKENDS_KEY, hide ? '1' : '0').catch(() => {});
+  },
+
+  setIncludeSubJobItems: (include) => {
+    if (get().includeSubJobItems === include) return;
+    set({ includeSubJobItems: include });
+    AsyncStorage.setItem(INCLUDE_SUB_JOB_ITEMS_KEY, include ? '1' : '0').catch(
+      () => {}
+    );
   },
 
   setCalendarView: (view) => {
@@ -3660,6 +3676,18 @@ void AsyncStorage.getItem(CALENDAR_VIEW_KEY)
       multiAssign: v.multiAssign === true,
       backlogExpanded: v.backlogExpanded === true,
     });
+  })
+  .catch(() => {});
+
+// --- Master job sub-job rollup (device-local) ---------------------------------
+
+const INCLUDE_SUB_JOB_ITEMS_KEY = 'oxwh.includeSubJobItems';
+
+// Restore the master-job "Sub-jobs" toggle at launch (see setIncludeSubJobItems
+// for the write side). Defaults to ON — only a saved '0' turns it off.
+void AsyncStorage.getItem(INCLUDE_SUB_JOB_ITEMS_KEY)
+  .then((saved) => {
+    if (saved === '0') useAppStore.getState().setIncludeSubJobItems(false);
   })
   .catch(() => {});
 

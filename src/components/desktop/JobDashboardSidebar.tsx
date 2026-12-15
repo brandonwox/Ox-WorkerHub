@@ -19,6 +19,11 @@ import { FlashingMaterialBanner } from '@/components/jobsite/FlashingMaterialBan
 import { JobDocumentsSection } from '@/components/jobsite/JobDocumentsSection';
 import { JobTodosSection } from '@/components/jobsite/JobTodosSection';
 import { LayoutPlanBanner } from '@/components/jobsite/LayoutPlanBanner';
+import {
+  SubJobRollupToggle,
+  SubJobTag,
+  useSubJobRollup,
+} from '@/components/jobsite/SubJobRollup';
 import { Combobox, MultiCombobox } from '@/components/desktop/Combobox';
 import { InlineSelect } from '@/components/desktop/InlineSelect';
 import {
@@ -54,7 +59,10 @@ import { poTaken } from '@/utils/jobPo';
 import { jobAllowsWindows } from '@/utils/jobScopes';
 import { isTodoPhoto } from '@/utils/jobTodos';
 import { newWorkRequestPayload } from '@/utils/workRequestCreate';
-import { workRequestLinksJob } from '@/utils/workRequestJobs';
+import {
+  workRequestJobIds,
+  workRequestLinksJob,
+} from '@/utils/workRequestJobs';
 
 type SectionKey = 'issues' | 'documents' | 'work requests' | 'subjobs' | 'todos';
 
@@ -234,29 +242,38 @@ export function JobDashboardSidebar({
     [jobs, job?.parentJobId]
   );
 
-  // Cards linked to this job — including multi-sub-job cards that list it
-  // among their links, not just as the primary jobId.
-  const jobWorkRequests = useMemo(
-    () =>
-      workRequests
-        .filter((card) => (job ? workRequestLinksJob(card, job.id) : false))
-        .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
-    [workRequests, job]
-  );
+  // Master jobs roll their sub-jobs' work requests / issues / documents into
+  // those sections while the "Include sub-jobs" toggle is on (the default).
+  const rollup = useSubJobRollup(job);
 
-  const issues = useMemo(
-    () =>
-      jobIssues
-        .filter((issue) => issue.jobId === job?.id)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [jobIssues, job?.id]
-  );
+  // Cards linked to this job — including multi-sub-job cards that list it
+  // among their links, not just as the primary jobId — plus its sub-jobs'
+  // cards while rolled in.
+  const { jobWorkRequests, subJobWorkRequestCount } = useMemo(() => {
+    const picked = rollup.pick(workRequests, workRequestJobIds);
+    return {
+      jobWorkRequests: picked.items.sort((a, b) =>
+        (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+      ),
+      subJobWorkRequestCount: picked.subJobCount,
+    };
+  }, [workRequests, rollup]);
+
+  const { issues, subJobIssueCount } = useMemo(() => {
+    const picked = rollup.pick(jobIssues, (issue) => [issue.jobId]);
+    return {
+      issues: picked.items.sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      ),
+      subJobIssueCount: picked.subJobCount,
+    };
+  }, [jobIssues, rollup]);
   const openIssues = issues.filter((issue) => issue.status === 'open');
   const resolvedIssues = issues.filter((issue) => issue.status === 'resolved');
 
   const documentCount = useMemo(
-    () => jobDocuments.filter((d) => d.jobId === job?.id).length,
-    [jobDocuments, job?.id]
+    () => rollup.pick(jobDocuments, (d) => [d.jobId]).items.length,
+    [jobDocuments, rollup]
   );
 
   const fieldSupers = useMemo(
@@ -953,6 +970,7 @@ export function JobDashboardSidebar({
                 <Text style={styles.uploadText}>Issue</Text>
               </Pressable>
             </View>
+            <SubJobRollupToggle rollup={rollup} count={subJobIssueCount} />
             {openIssues.length === 0 && resolvedIssues.length === 0 && (
               <Text style={styles.emptyText}>No issues.</Text>
             )}
@@ -965,6 +983,7 @@ export function JobDashboardSidebar({
                     issue={issue}
                     editable
                     showWorkRequestLink
+                    subJobLabel={rollup.tagFor([issue.jobId])}
                     onPhotoPress={openPhoto}
                   />
                 )}
@@ -994,6 +1013,7 @@ export function JobDashboardSidebar({
                       key={issue.id}
                       issue={issue}
                       showWorkRequestLink
+                      subJobLabel={rollup.tagFor([issue.jobId])}
                       onPhotoPress={openPhoto}
                     />
                   ))}
@@ -1021,12 +1041,17 @@ export function JobDashboardSidebar({
                 </Pressable>
               )}
             </View>
+            <SubJobRollupToggle
+              rollup={rollup}
+              count={subJobWorkRequestCount}
+            />
             {jobWorkRequests.length === 0 ? (
               <Text style={styles.emptyText}>No work requests yet.</Text>
             ) : (
               jobWorkRequests.map((card) => {
                 const tasks = card.tasks ?? [];
                 const done = tasks.filter((t) => t.done).length;
+                const subJobLabel = rollup.tagFor(workRequestJobIds(card));
                 return (
                   <Pressable
                     key={card.id}
@@ -1040,10 +1065,15 @@ export function JobDashboardSidebar({
                       <Text style={styles.workRequestTitle} numberOfLines={1}>
                         {card.title}
                       </Text>
-                      {tasks.length > 0 && (
-                        <Text style={styles.workRequestMeta}>
-                          {done}/{tasks.length} tasks
-                        </Text>
+                      {(subJobLabel || tasks.length > 0) && (
+                        <View style={styles.workRequestMetaRow}>
+                          {subJobLabel && <SubJobTag label={subJobLabel} />}
+                          {tasks.length > 0 && (
+                            <Text style={styles.workRequestMeta}>
+                              {done}/{tasks.length} tasks
+                            </Text>
+                          )}
+                        </View>
                       )}
                     </View>
                     <StatusPill status={card.status} />
@@ -2075,6 +2105,11 @@ const styles = themed(() =>
       color: colors.textPrimary,
       fontFamily: fonts.semiBold,
       fontSize: 14,
+    },
+    workRequestMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
     workRequestMeta: {
       color: colors.textTertiary,

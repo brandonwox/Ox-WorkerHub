@@ -13,6 +13,7 @@ import {
 
 import { usesDesktopLayout } from '@/lib/layoutMode';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
+import { SubJobTag } from '@/components/jobsite/SubJobRollup';
 import { DisplayPhoto, useIssuePhotos } from '@/components/photos/useJobPhotos';
 import { pickJobPhotos } from '@/lib/photoCapture';
 import { useAppStore, useCurrentRole, useCurrentWorker } from '@/store/useAppStore';
@@ -33,6 +34,11 @@ interface Props {
   editable?: boolean;
   /** Show the source work request's title as a link (used on the parent job page). */
   showWorkRequestLink?: boolean;
+  /**
+   * The sub-job the issue belongs to ("Lot 159") when it's listed on its
+   * master job's page — shown as a small tag. Omit on the issue's own job.
+   */
+  subJobLabel?: string;
   /** Open the tapped photo in the parent screen's viewer. */
   onPhotoPress: (photo: DisplayPhoto, all: DisplayPhoto[]) => void;
 }
@@ -48,6 +54,7 @@ export function IssueCard({
   issue,
   editable = false,
   showWorkRequestLink = false,
+  subJobLabel,
   onPhotoPress,
 }: Props) {
   const router = useRouter();
@@ -130,6 +137,9 @@ export function IssueCard({
         onPress={() => setExpanded(true)}
       >
         <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+        {subJobLabel && (
+          <SubJobTag label={subJobLabel} style={styles.collapsedTag} />
+        )}
         {/* Collapsed rows show only the description — the work request link, task,
             and author/date appear once expanded. */}
         <Text
@@ -155,6 +165,7 @@ export function IssueCard({
           <Feather name="chevron-down" size={16} color={colors.textSecondary} />
         </Pressable>
         <View style={styles.headerText}>
+          {subJobLabel && <SubJobTag label={subJobLabel} />}
           {showWorkRequestLink && workRequest && (
             <Pressable
               hitSlop={6}
@@ -343,6 +354,10 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.sm,
+  },
+  collapsedTag: {
+    alignSelf: 'center',
+    maxWidth: '40%',
   },
   collapsedText: {
     flex: 1,
