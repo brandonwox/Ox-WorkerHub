@@ -1,6 +1,8 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+DEPLOYED 2026-12-15 ~2:17 PM Mountain (agent, at Brandon's request "Push to Live now" — mid-day on purpose: icons/name/service-worker only, so he can test notifications today): Pass 65 committed as cca8e22 and pushed to Dev and Live (Cloudflare web build). No DB change.
+
 Pass 65 — Installed web app shows the Ox icon and "Ox WorkerHub" (requested in-session 2026-12-15, before Brandon's notification test: the home-screen icon was still the Expo template icon and the label read "WorkerHub"; no DB change):
 - ICONS: public/apple-touch-icon.png (iPhone/iPad home screen), icon-192 / icon-512 (desktop install, notification icon) regenerated from assets/images/icon.png — the Nov 2 "New App Icon" never reached the web copies, which were still the July Expo template icon. icon-maskable-512 (Android home screen) is built like the native Android adaptive icon: android-icon-background + android-icon-foreground at 90% so the horns stay inside the round-mask safe zone. Favicon was already the ox.
 - NEW public/badge-96.png: the white ox silhouette (from android-icon-monochrome) as the notification `badge`, so Android's status bar shows the ox instead of Chrome's generic icon (Pass 63 had skipped it).
