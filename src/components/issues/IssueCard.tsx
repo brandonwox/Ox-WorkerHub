@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { usesDesktopLayout } from '@/lib/layoutMode';
+import { cameraJobParam } from '@/utils/photoLinks';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { SubJobTag } from '@/components/jobsite/SubJobRollup';
 import { DisplayPhoto, useIssuePhotos } from '@/components/photos/useJobPhotos';
@@ -268,7 +269,7 @@ export function IssueCard({
                 router.push({
                   pathname: '/camera/[jobId]',
                   params: {
-                    jobId: issue.jobId,
+                    jobId: cameraJobParam(issue.jobId),
                     ...(issue.workRequestId ? { workRequestId: issue.workRequestId } : {}),
                     issueId: issue.id,
                   },

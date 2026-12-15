@@ -14,7 +14,8 @@ import { useAppStore } from '@/store/useAppStore';
 import { colors, fonts, radii, spacing, themed } from '@/theme';
 
 interface Props {
-  jobId: string;
+  /** Unset for a standalone work request's photos (no parent job). */
+  jobId?: string;
   workRequestId?: string;
   issueId?: string;
   taskId?: string;

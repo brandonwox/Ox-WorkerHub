@@ -126,7 +126,8 @@ export function OverviewContent({
     const byCard = new Map<string, { count: number; latest: string; latestAt: string }>();
     for (const issue of jobIssues) {
       if (issue.status !== 'open' || !issue.workRequestId) continue;
-      if (!jobIds.has(issue.jobId)) continue;
+      // Standalone cards (no parent job) are in every Field Super's scope.
+      if (issue.jobId && !jobIds.has(issue.jobId)) continue;
       const cur = byCard.get(issue.workRequestId);
       if (!cur) {
         byCard.set(issue.workRequestId, {

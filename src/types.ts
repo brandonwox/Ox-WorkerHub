@@ -717,16 +717,19 @@ export interface ActiveShift {
 // --- Job photos --------------------------------------------------------------
 
 /**
- * A photo of the work on a jobsite. Always attached to the parent {@link Job}
- * (that's where crews and the office browse them); optionally linked to the
- * {@link WorkRequest} it was taken for when captured from a work request's screen. The
+ * A photo of the work on a jobsite. Attached to the parent {@link Job} (that's
+ * where crews and the office browse them) and optionally linked to the
+ * {@link WorkRequest} it was taken for when captured from a work request's
+ * screen. A STANDALONE work request (no parent job) keeps its photos on the
+ * work request alone: no jobId, workRequestId set (the database requires one
+ * of the two). The
  * image bytes live in the `job-photos` Supabase Storage bucket; this record is
  * the metadata.
  */
 export interface JobPhoto {
   id: string;
-  /** Parent Job (jobsite) the photo documents. */
-  jobId: string;
+  /** Parent Job (jobsite) the photo documents. Unset for a standalone work request's photo. */
+  jobId?: string;
   /** The work request the photo was taken for, when captured from its screen. */
   workRequestId?: string;
   /**
@@ -743,7 +746,10 @@ export interface JobPhoto {
   taskId?: string;
   /** Worker who took/uploaded the photo. */
   workerId: string;
-  /** Object path inside the job-photos bucket ("<jobId>/<photoId>.jpg"). */
+  /**
+   * Object path inside the job-photos bucket ("<jobId>/<photoId>.jpg";
+   * "wr-<workRequestId>/<photoId>.jpg" with no parent job).
+   */
   storagePath: string;
   /** Renderable image URL (public bucket URL; a local uri in local dev mode). */
   url: string;
@@ -779,7 +785,8 @@ export type PendingPhotoState = 'queued' | 'uploading' | 'failed';
  */
 export interface PendingJobPhoto {
   id: string;
-  jobId: string;
+  /** Unset for a standalone work request's photo (see {@link JobPhoto.jobId}). */
+  jobId?: string;
   workRequestId?: string;
   /** The issue the photo documents (see {@link JobPhoto.issueId}). */
   issueId?: string;
@@ -809,15 +816,16 @@ export type JobIssueStatus = 'open' | 'resolved';
 
 /**
  * A problem an installer flags from a work request's screen (missing material, site
- * not ready, damage, …). Always attached to the parent {@link Job} — the job's
- * page lists every issue with a link back to the work request it was raised on —
- * and linked to the {@link WorkRequest} it was created from. Photos documenting the
+ * not ready, damage, …). Attached to the parent {@link Job} — the job's page
+ * lists every issue with a link back to the work request it was raised on —
+ * and linked to the {@link WorkRequest} it was created from. A standalone work
+ * request's issues have no jobId (the database requires one of the two). Photos documenting the
  * issue are {@link JobPhoto}s carrying this issue's id.
  */
 export interface JobIssue {
   id: string;
-  /** Parent Job (jobsite) the issue belongs to. */
-  jobId: string;
+  /** Parent Job (jobsite) the issue belongs to. Unset for a standalone work request's issue. */
+  jobId?: string;
   /** The work request the issue was raised on (cleared if that card is deleted). */
   workRequestId?: string;
   /** The work request task ({@link WorkRequestTask.id}) the issue was raised for. */

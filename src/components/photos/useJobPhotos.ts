@@ -15,7 +15,8 @@ import {
  */
 export interface DisplayPhoto {
   id: string;
-  jobId: string;
+  /** Unset for a standalone work request's photo (no parent job). */
+  jobId?: string;
   workRequestId?: string;
   issueId?: string;
   taskId?: string;

@@ -184,7 +184,8 @@ interface TimesheetRow {
 
 interface JobPhotoRow {
   id: string;
-  job_id: string;
+  /** Null for a standalone work request's photo (work_request_id set). */
+  job_id: string | null;
   work_request_id: string | null;
   issue_id: string | null;
   task_id: string | null;
@@ -201,7 +202,8 @@ interface JobPhotoRow {
 
 interface JobIssueRow {
   id: string;
-  job_id: string;
+  /** Null for a standalone work request's issue (work_request_id set). */
+  job_id: string | null;
   work_request_id: string | null;
   task_id: string | null;
   worker_id: string;
@@ -419,7 +421,7 @@ export function jobPhotoUrl(storagePath: string): string {
 function rowToJobPhoto(r: JobPhotoRow): JobPhoto {
   return {
     id: r.id,
-    jobId: r.job_id,
+    jobId: r.job_id ?? undefined,
     workRequestId: r.work_request_id ?? undefined,
     issueId: r.issue_id ?? undefined,
     taskId: r.task_id ?? undefined,
@@ -463,7 +465,7 @@ function rowToJobDocument(r: JobDocumentRow): JobDocument {
 function rowToJobIssue(r: JobIssueRow): JobIssue {
   return {
     id: r.id,
-    jobId: r.job_id,
+    jobId: r.job_id ?? undefined,
     workRequestId: r.work_request_id ?? undefined,
     taskId: r.task_id ?? undefined,
     workerId: r.worker_id,
@@ -1145,7 +1147,7 @@ export async function insertJobPhoto(photo: JobPhoto): Promise<void> {
     (
       await getSupabase().from('job_photos').insert({
         id: photo.id,
-        job_id: photo.jobId,
+        job_id: photo.jobId ?? null,
         work_request_id: photo.workRequestId ?? null,
         issue_id: photo.issueId ?? null,
         task_id: photo.taskId ?? null,
@@ -1333,7 +1335,7 @@ export async function deleteJobDocument(
 function jobIssueToRow(issue: JobIssue) {
   return {
     id: issue.id,
-    job_id: issue.jobId,
+    job_id: issue.jobId ?? null,
     work_request_id: issue.workRequestId ?? null,
     task_id: issue.taskId ?? null,
     worker_id: issue.workerId,

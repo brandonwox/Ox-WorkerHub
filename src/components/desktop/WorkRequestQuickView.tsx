@@ -2441,7 +2441,8 @@ export function WorkRequestQuickView({
         {/* Photos — from every role with access to the card, not just
             installers. Office roles (Field Supers, Schedulers, the Operator)
             can upload images from here too; they land on the parent job's
-            photo wall linked to this card, like the phone's upload button. */}
+            photo wall linked to this card, like the phone's upload button (a
+            standalone card with no parent job keeps them on the card alone). */}
         <Row
           icon="image"
           label={`Photos${photos.length > 0 ? ` (${photos.length})` : ''}`}
@@ -2461,7 +2462,7 @@ export function WorkRequestQuickView({
               }
             />
           )}
-          {!creating && officeRole && parentJob && (
+          {!creating && officeRole && (
             <Pressable
               style={({ pressed, hovered }: PressState) => [
                 styles.statusActionBtn,
@@ -2476,7 +2477,7 @@ export function WorkRequestQuickView({
                   const items = await pickJobPhotos();
                   if (items.length) {
                     await addJobPhotos({
-                      jobId: parentJob.id,
+                      jobId: workRequest.jobId,
                       workRequestId: workRequest.id,
                       items,
                     });

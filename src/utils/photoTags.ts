@@ -35,7 +35,7 @@ export function toggleTag(tags: string[] | undefined, raw: string): string[] {
  * display when the same tag appears in different cases.
  */
 export function collectTagSuggestions(
-  photos: { jobId: string; tags?: string[] }[],
+  photos: { jobId?: string; tags?: string[] }[],
   jobId?: string
 ): string[] {
   const display = new Map<string, string>();

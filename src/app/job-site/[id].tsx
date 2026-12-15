@@ -119,7 +119,7 @@ export default function JobSiteScreen() {
   // This job's issues from every work request (+ its sub-jobs' while rolled
   // in), newest first; split by status below.
   const { issues, subJobIssueCount } = useMemo(() => {
-    const picked = rollup.pick(jobIssues, (issue) => [issue.jobId]);
+    const picked = rollup.pick(jobIssues, (issue) => (issue.jobId ? [issue.jobId] : []));
     return {
       issues: picked.items.sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)
@@ -595,7 +595,7 @@ export default function JobSiteScreen() {
                     issue={issue}
                     editable
                     showWorkRequestLink
-                    subJobLabel={rollup.tagFor([issue.jobId])}
+                    subJobLabel={rollup.tagFor(issue.jobId ? [issue.jobId] : [])}
                     onPhotoPress={(photo, all) =>
                       setViewer({
                         photos: all,
@@ -631,7 +631,7 @@ export default function JobSiteScreen() {
                       key={issue.id}
                       issue={issue}
                       showWorkRequestLink
-                      subJobLabel={rollup.tagFor([issue.jobId])}
+                      subJobLabel={rollup.tagFor(issue.jobId ? [issue.jobId] : [])}
                       onPhotoPress={(photo, all) =>
                         setViewer({
                           photos: all,

@@ -55,6 +55,8 @@ export function JobPicsList({ onSelectJob }: Props) {
     // Jobs never clocked into rank by their newest photo, then by name.
     const latestPhotoAt = new Map<string, string>();
     for (const p of [...jobPhotos, ...pendingPhotos]) {
+      // A standalone work request's photos have no job to rank.
+      if (!p.jobId) continue;
       const current = latestPhotoAt.get(p.jobId);
       if (!current || p.takenAt > current) latestPhotoAt.set(p.jobId, p.takenAt);
     }

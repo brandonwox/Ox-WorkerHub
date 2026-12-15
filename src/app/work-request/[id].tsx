@@ -43,6 +43,7 @@ import {
   EditableCount,
 } from '@/components/jobsite/CountEditModal';
 import { pickJobPhotos } from '@/lib/photoCapture';
+import { cameraJobParam } from '@/utils/photoLinks';
 import {
   useAppStore,
   useCurrentRole,
@@ -401,13 +402,13 @@ export default function JobDetailsScreen() {
     (wid && workers.find((w) => w.id === wid)?.name) || 'Unknown';
 
   // Capture photos FOR one task: the in-app camera on native, the image picker
-  // on web. Photos carry the task id (and the work request/job links as usual).
+  // on web. Photos carry the task id (and the work request/job links as usual;
+  // a standalone card's photos attach to the card alone).
   const takeTaskPhotos = async (taskId: string) => {
-    if (!job.jobId) return;
     if (!usesDesktopLayout()) {
       router.push({
         pathname: '/camera/[jobId]',
-        params: { jobId: job.jobId, workRequestId: job.id, taskId },
+        params: { jobId: cameraJobParam(job.jobId), workRequestId: job.id, taskId },
       });
       return;
     }
@@ -929,42 +930,40 @@ export default function JobDetailsScreen() {
                     >
                       {task.text}
                     </Text>
-                    {job.jobId && (
-                      <Pressable
-                        style={({ pressed }) => [
-                          styles.taskCameraButton,
-                          pressed && styles.closePressed,
-                        ]}
-                        hitSlop={6}
-                        onPress={() => takeTaskPhotos(task.id)}
-                      >
-                        <Feather name="camera" size={12} color={colors.primary} />
-                        {taskPhotos.length > 0 && (
-                          <Text style={styles.taskCameraText}>
-                            {taskPhotos.length}
-                          </Text>
-                        )}
-                      </Pressable>
-                    )}
-                    {job.jobId && (
-                      <Pressable
-                        style={({ pressed }) => [
-                          styles.taskIssueButton,
-                          pressed && styles.closePressed,
-                        ]}
-                        hitSlop={6}
-                        onPress={() =>
-                          addJobIssue({
-                            jobId: job.jobId!,
-                            workRequestId: job.id,
-                            taskId: task.id,
-                          })
-                        }
-                      >
-                        <Feather name="plus" size={12} color={colors.warning} />
-                        <Text style={styles.taskIssueText}>Issue</Text>
-                      </Pressable>
-                    )}
+                    {/* Photos and issues work on standalone cards too (no
+                        parent job: they attach to the card alone). */}
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.taskCameraButton,
+                        pressed && styles.closePressed,
+                      ]}
+                      hitSlop={6}
+                      onPress={() => takeTaskPhotos(task.id)}
+                    >
+                      <Feather name="camera" size={12} color={colors.primary} />
+                      {taskPhotos.length > 0 && (
+                        <Text style={styles.taskCameraText}>
+                          {taskPhotos.length}
+                        </Text>
+                      )}
+                    </Pressable>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.taskIssueButton,
+                        pressed && styles.closePressed,
+                      ]}
+                      hitSlop={6}
+                      onPress={() =>
+                        addJobIssue({
+                          jobId: job.jobId,
+                          workRequestId: job.id,
+                          taskId: task.id,
+                        })
+                      }
+                    >
+                      <Feather name="plus" size={12} color={colors.warning} />
+                      <Text style={styles.taskIssueText}>Issue</Text>
+                    </Pressable>
                   </View>
                   {photoHintTaskId === task.id && (
                     <Text style={styles.taskPhotoHint}>
@@ -1072,77 +1071,79 @@ export default function JobDetailsScreen() {
         </View>
 
         {/* Photos taken here land on the PARENT job's photo wall, each linked
-            back to this work request. Hidden for legacy cards with no parent job. */}
-        {job.jobId && (
-          <View style={styles.section}>
-            <View style={styles.infoRow}>
-              <View style={styles.infoIcon}>
-                <Feather name="image" size={18} color={colors.textSecondary} />
-              </View>
-              <View style={styles.infoText}>
-                <Text style={styles.infoLabel}>Photos</Text>
-              </View>
+            back to this work request. A standalone card (no parent job) keeps
+            them on the card alone. */}
+        <View style={styles.section}>
+          <View style={styles.infoRow}>
+            <View style={styles.infoIcon}>
+              <Feather name="image" size={18} color={colors.textSecondary} />
             </View>
-            <View style={styles.photoButtonsRow}>
-              {!usesDesktopLayout() && (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.cameraButton,
-                    pressed && styles.cameraPressed,
-                  ]}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/camera/[jobId]',
-                      params: { jobId: job.jobId!, workRequestId: job.id },
-                    })
-                  }
-                >
-                  <Feather name="camera" size={18} color={colors.textOnAccent} />
-                  <Text style={styles.cameraText}>Take Photos</Text>
-                </Pressable>
-              )}
+            <View style={styles.infoText}>
+              <Text style={styles.infoLabel}>Photos</Text>
+            </View>
+          </View>
+          <View style={styles.photoButtonsRow}>
+            {!usesDesktopLayout() && (
               <Pressable
                 style={({ pressed }) => [
-                  styles.uploadButton,
-                  pressed && styles.uploadPressed,
+                  styles.cameraButton,
+                  pressed && styles.cameraPressed,
                 ]}
-                disabled={picking}
-                onPress={async () => {
-                  if (picking) return;
-                  setPicking(true);
-                  try {
-                    const items = await pickJobPhotos();
-                    if (items.length) {
-                      await addJobPhotos({
-                        jobId: job.jobId!,
-                        workRequestId: job.id,
-                        items,
-                      });
-                    }
-                  } finally {
-                    setPicking(false);
-                  }
-                }}
-              >
-                <Feather name="upload" size={18} color={colors.primary} />
-                <Text style={styles.uploadText}>
-                  {picking ? 'Opening…' : 'Upload Images'}
-                </Text>
-              </Pressable>
-            </View>
-            {photos.length > 0 && (
-              <JobPhotoGrid
-                photos={photos}
-                onPhotoPress={(photo, sorted) =>
-                  setViewer({
-                    photos: sorted,
-                    index: sorted.findIndex((p) => p.id === photo.id),
+                onPress={() =>
+                  router.push({
+                    pathname: '/camera/[jobId]',
+                    params: {
+                      jobId: cameraJobParam(job.jobId),
+                      workRequestId: job.id,
+                    },
                   })
                 }
-              />
+              >
+                <Feather name="camera" size={18} color={colors.textOnAccent} />
+                <Text style={styles.cameraText}>Take Photos</Text>
+              </Pressable>
             )}
+            <Pressable
+              style={({ pressed }) => [
+                styles.uploadButton,
+                pressed && styles.uploadPressed,
+              ]}
+              disabled={picking}
+              onPress={async () => {
+                if (picking) return;
+                setPicking(true);
+                try {
+                  const items = await pickJobPhotos();
+                  if (items.length) {
+                    await addJobPhotos({
+                      jobId: job.jobId,
+                      workRequestId: job.id,
+                      items,
+                    });
+                  }
+                } finally {
+                  setPicking(false);
+                }
+              }}
+            >
+              <Feather name="upload" size={18} color={colors.primary} />
+              <Text style={styles.uploadText}>
+                {picking ? 'Opening…' : 'Upload Images'}
+              </Text>
+            </Pressable>
           </View>
-        )}
+          {photos.length > 0 && (
+            <JobPhotoGrid
+              photos={photos}
+              onPhotoPress={(photo, sorted) =>
+                setViewer({
+                  photos: sorted,
+                  index: sorted.findIndex((p) => p.id === photo.id),
+                })
+              }
+            />
+          )}
+        </View>
 
         {/* Issues that don't belong to a task anymore (raised before tasks
             were checkable, or their task was deleted). Hidden when empty. */}

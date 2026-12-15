@@ -260,7 +260,7 @@ export function JobDashboardSidebar({
   }, [workRequests, rollup]);
 
   const { issues, subJobIssueCount } = useMemo(() => {
-    const picked = rollup.pick(jobIssues, (issue) => [issue.jobId]);
+    const picked = rollup.pick(jobIssues, (issue) => (issue.jobId ? [issue.jobId] : []));
     return {
       issues: picked.items.sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)
@@ -983,7 +983,7 @@ export function JobDashboardSidebar({
                     issue={issue}
                     editable
                     showWorkRequestLink
-                    subJobLabel={rollup.tagFor([issue.jobId])}
+                    subJobLabel={rollup.tagFor(issue.jobId ? [issue.jobId] : [])}
                     onPhotoPress={openPhoto}
                   />
                 )}
@@ -1013,7 +1013,7 @@ export function JobDashboardSidebar({
                       key={issue.id}
                       issue={issue}
                       showWorkRequestLink
-                      subJobLabel={rollup.tagFor([issue.jobId])}
+                      subJobLabel={rollup.tagFor(issue.jobId ? [issue.jobId] : [])}
                       onPhotoPress={openPhoto}
                     />
                   ))}

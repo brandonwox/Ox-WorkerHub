@@ -37,6 +37,7 @@ import { VideoPage } from '@/components/photos/VideoPage';
 import { WebCaptureScreen } from '@/components/photos/WebCaptureScreen';
 import { ZoomableImage } from '@/components/photos/ZoomableImage';
 import { compressJobPhoto } from '@/lib/photoCapture';
+import { jobIdFromCameraParam } from '@/utils/photoLinks';
 import { useAppStore } from '@/store/useAppStore';
 // Camera chrome sits over the viewfinder — pinned to the dark palette so it
 // stays dark-styled in light mode too.
@@ -63,12 +64,18 @@ const NOTE_MAX_HEIGHT = NOTE_LINE_HEIGHT * 6 + NOTE_PAD_V * 2;
  * work request task.
  */
 export default function JobCameraScreen() {
-  const { jobId, workRequestId, issueId, taskId } = useLocalSearchParams<{
+  const params = useLocalSearchParams<{
     jobId: string;
     workRequestId?: string;
     issueId?: string;
     taskId?: string;
   }>();
+  const { workRequestId, issueId, taskId } = params;
+  // "no-job" = a standalone work request's photos (no parent job): they
+  // attach to the work request alone.
+  const jobId = jobIdFromCameraParam(params.jobId);
+  // Something to attach the photos to: the job, the work request, or both.
+  const hasTarget = !!jobId || !!workRequestId;
   const router = useRouter();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const jobs = useAppStore((s) => s.jobs);
@@ -153,14 +160,18 @@ export default function JobCameraScreen() {
   // the same route opens the phone's own camera one shot at a time instead —
   // same photo links, same upload queue.
   if (Platform.OS === 'web') {
-    if (!jobId) return null;
+    if (!hasTarget) return null;
     return (
       <WebCaptureScreen
         jobId={jobId}
         workRequestId={workRequestId}
         issueId={issueId}
         taskId={taskId}
-        title={job ? jobDisplayName(job, jobs) : 'Job photos'}
+        title={
+          job
+            ? jobDisplayName(job, jobs)
+            : (workRequest?.title ?? 'Job photos')
+        }
         subtitle={task ? `Task: ${task.text}` : undefined}
       />
     );
@@ -186,7 +197,7 @@ export default function JobCameraScreen() {
   }
 
   const capture = async () => {
-    if (capturing || !cameraRef.current || !jobId) return;
+    if (capturing || !cameraRef.current || !hasTarget) return;
     setCapturing(true);
     try {
       // Commit the running note to the PREVIOUS shot now — waiting for the
@@ -234,7 +245,7 @@ export default function JobCameraScreen() {
   // Video mode: first shutter tap starts recording, second stops it (the
   // recordAsync promise resolves on stop / at the duration cap).
   const record = async () => {
-    if (!cameraRef.current || !jobId) return;
+    if (!cameraRef.current || !hasTarget) return;
     if (recording) {
       cameraRef.current.stopRecording();
       return;
@@ -471,7 +482,9 @@ export default function JobCameraScreen() {
           </Pressable>
           <View style={styles.topCenter}>
             <Text style={styles.jobName} numberOfLines={1}>
-              {job ? jobDisplayName(job, jobs) : 'Job photos'}
+              {job
+                ? jobDisplayName(job, jobs)
+                : (workRequest?.title ?? 'Job photos')}
             </Text>
             {task && (
               <Text style={styles.taskName} numberOfLines={1}>

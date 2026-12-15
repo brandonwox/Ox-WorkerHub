@@ -68,6 +68,7 @@ import {
   JOB_COUNT_DEFS,
 } from '@/utils/jobCounts';
 import { jobDisplayNameById } from '@/utils/jobName';
+import { photoStorageFolder } from '@/utils/photoLinks';
 import { hoursBetween } from '@/utils/time';
 
 /** Pay rate for a worker, or 0 if unknown. */
@@ -1155,12 +1156,14 @@ interface AppState {
   // --- Job photos ---
   /**
    * Stage captured/picked images for a job (optionally linked to the work request
-   * they were taken for) and start the upload queue. Files are moved into app
+   * they were taken for) — or, for a standalone work request with no parent
+   * job, for that work request alone — and start the upload queue. Files are moved into app
    * storage first so a queued upload survives an app restart. Returns the new
    * photo ids (in input order) so the caller can attach a note to one.
    */
   addJobPhotos: (input: {
-    jobId: string;
+    /** Unset for a standalone work request (workRequestId required then). */
+    jobId?: string;
     workRequestId?: string;
     issueId?: string;
     taskId?: string;
@@ -1229,12 +1232,13 @@ interface AppState {
 
   // --- Job issues ---
   /**
-   * Raise a new (empty) issue on a job from a work request's screen. Returns the
-   * created record so the UI can focus its description input, or null when
-   * signed out.
+   * Raise a new (empty) issue on a job from a work request's screen (a
+   * standalone work request's issue has no job). Returns the created record so
+   * the UI can focus its description input, or null when signed out.
    */
   addJobIssue: (input: {
-    jobId: string;
+    /** Unset for a standalone work request (workRequestId required then). */
+    jobId?: string;
     workRequestId?: string;
     taskId?: string;
   }) => JobIssue | null;
@@ -2257,12 +2261,22 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   deleteWorkRequest: (id) => {
+    // A standalone card's own photos and issues (no parent job) go with it,
+    // as the DB trigger does; a job's photos stay on the job.
+    const standalone = (item: { jobId?: string; workRequestId?: string }) =>
+      item.workRequestId === id && !item.jobId;
+    const hadPending = get().pendingPhotos.some(standalone);
     set((state) => ({
       // Mirror the DB cascade locally: drop the card, then any schedule
       // assignments that pointed at it.
       workRequests: state.workRequests.filter((card) => card.id !== id),
       assignments: state.assignments.filter((a) => a.workRequestId !== id),
+      jobPhotos: state.jobPhotos.filter((photo) => !standalone(photo)),
+      jobIssues: state.jobIssues.filter((issue) => !standalone(issue)),
+      // A queued upload for the deleted card could never land.
+      pendingPhotos: state.pendingPhotos.filter((photo) => !standalone(photo)),
     }));
+    if (hadPending) persistPendingPhotos(get().pendingPhotos);
     // The DB cascades assignments server-side; we only fire the card delete.
     if (backendActive(get())) write('deleteWorkRequest', id);
   },
@@ -2891,6 +2905,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const state = get();
     const me = currentWorkerOf(state);
     if (!me) return [];
+    // A photo belongs to a job, a work request, or both (the DB requires one).
+    if (!input.jobId && !input.workRequestId) return [];
     const createdIds: string[] = [];
     const isBackend = backendActive(state);
     for (const item of input.items) {
@@ -3249,6 +3265,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const state = get();
     const me = currentWorkerOf(state);
     if (!me) return null;
+    // An issue belongs to a job, a work request, or both (the DB requires one).
+    if (!input.jobId && !input.workRequestId) return null;
     const isBackend = backendActive(state);
     const created: JobIssue = {
       id: isBackend ? uuid() : `iss-${nextIssueId++}`,
@@ -3785,7 +3803,7 @@ async function processPhotoQueue(): Promise<void> {
           p.id === next.id ? { ...p, state: 'uploading' } : p
         ),
       }));
-      const storagePath = `${next.jobId}/${next.id}.${next.isVideo ? 'mp4' : 'jpg'}`;
+      const storagePath = `${photoStorageFolder(next)}/${next.id}.${next.isVideo ? 'mp4' : 'jpg'}`;
       try {
         await backend.uploadJobPhoto(
           next.localUri,
