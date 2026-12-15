@@ -8,9 +8,10 @@ import {
   isToday,
   startOfWeek,
 } from 'date-fns';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -37,6 +38,12 @@ export function WeekRibbon({ selectedDate, onSelectDate, markedDates }: Props) {
     startOfWeek(new Date(), { weekStartsOn: 1 })
   );
   const listRef = useRef<FlatList<Date>>(null);
+  // The week the list opens on: this week, or the week of a day picked in
+  // the month view (the list remounts when the month view closes).
+  const [openIndex, setOpenIndex] = useState(WEEK_RANGE);
+  // Set once the worker touches the ribbon, so the web re-scroll below never
+  // yanks a swipe in progress.
+  const touchedRef = useRef(false);
 
   const weeks = useMemo(() => {
     const base = startOfWeek(new Date(), { weekStartsOn: 1 });
@@ -53,14 +60,38 @@ export function WeekRibbon({ selectedDate, onSelectDate, markedDates }: Props) {
 
   const monthLabel = format(visibleWeekStart, 'MMMM yyyy');
 
-  const scrollToDate = (date: Date) => {
+  // A day picked in the month view: the week list opens on its week.
+  const openOnDate = (date: Date) => {
     const target = startOfWeek(date, { weekStartsOn: 1 });
     const index = weeks.findIndex((w) => isSameDay(w, target));
     if (index >= 0) {
-      listRef.current?.scrollToIndex({ index, animated: false });
+      setOpenIndex(index);
       setVisibleWeekStart(target);
     }
   };
+
+  // Web: initialScrollIndex doesn't reliably land in the browser — the
+  // installed iPhone app opened on the FIRST week (8 weeks back, October)
+  // instead of this one. Scroll there explicitly once the list has a width,
+  // and again as its first layouts settle, unless the ribbon's been touched.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || monthOpen || width <= 0) return;
+    const go = () => {
+      if (touchedRef.current) return;
+      listRef.current?.scrollToOffset({
+        offset: width * openIndex,
+        animated: false,
+      });
+    };
+    const frame = requestAnimationFrame(go);
+    const soon = setTimeout(go, 150);
+    const settled = setTimeout(go, 500);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(soon);
+      clearTimeout(settled);
+    };
+  }, [width, monthOpen, openIndex]);
 
   const renderWeek = ({ item }: { item: Date }) => {
     const days = eachDayOfInterval({
@@ -116,7 +147,10 @@ export function WeekRibbon({ selectedDate, onSelectDate, markedDates }: Props) {
     <View>
       <Pressable
         style={styles.monthToggle}
-        onPress={() => setMonthOpen((open) => !open)}
+        onPress={() => {
+          touchedRef.current = false;
+          setMonthOpen((open) => !open);
+        }}
       >
         <Text style={styles.monthLabel}>{monthLabel}</Text>
         <Feather
@@ -132,13 +166,17 @@ export function WeekRibbon({ selectedDate, onSelectDate, markedDates }: Props) {
           markedDates={markedDates}
           onSelectDate={(date) => {
             onSelectDate(date);
+            openOnDate(date);
+            touchedRef.current = false;
             setMonthOpen(false);
-            scrollToDate(date);
           }}
         />
       ) : (
         <View
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          onTouchStart={() => {
+            touchedRef.current = true;
+          }}
           style={styles.listContainer}
         >
           {width > 0 && (
@@ -148,7 +186,7 @@ export function WeekRibbon({ selectedDate, onSelectDate, markedDates }: Props) {
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}
-              initialScrollIndex={WEEK_RANGE}
+              initialScrollIndex={openIndex}
               getItemLayout={(_, index) => ({
                 length: width,
                 offset: width * index,

@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { format, isToday } from 'date-fns';
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddTimecardSheet } from '@/components/AddTimecardSheet';
@@ -51,6 +51,22 @@ export function InstallerAgenda() {
   const [entryMode, setEntryMode] = useState<ClockEntryMode>(null);
   const [addTimecardOpen, setAddTimecardOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  // Back to today when the app comes back to the front on a later day (an
+  // installed app can sit in the background overnight): today is selected
+  // again and the week ribbon is rebuilt around this week (its key).
+  const todayRef = useRef(format(new Date(), 'yyyy-MM-dd'));
+  const [ribbonKey, setRibbonKey] = useState(todayRef.current);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      const now = format(new Date(), 'yyyy-MM-dd');
+      if (now === todayRef.current) return;
+      todayRef.current = now;
+      setSelectedDate(new Date());
+      setRibbonKey(now);
+    });
+    return () => sub.remove();
+  }, []);
 
   // The agenda is driven by crew assignments (Step 2 resolution): on any date, a
   // Daily Crew the installer is in that day overrides their Permanent Crew.
@@ -114,6 +130,7 @@ export function InstallerAgenda() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <WeekRibbon
+        key={ribbonKey}
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
         markedDates={markedDates}

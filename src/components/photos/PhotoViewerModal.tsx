@@ -119,6 +119,31 @@ export function PhotoViewerModal({ photos, initialIndex, onClose }: Props) {
     if (initialIndex != null) dismissTy.value = 0;
   }, [initialIndex, dismissTy]);
 
+  const livePhotosLengthRef = useRef(livePhotos.length);
+  useEffect(() => {
+    livePhotosLengthRef.current = livePhotos.length;
+  }, [livePhotos.length]);
+  // Web: the pager's initialScrollIndex doesn't reliably land in the browser
+  // (the week ribbon's list opened on its first item on the installed iPhone
+  // app), so scroll to the tapped photo explicitly once the viewer is up.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || initialIndex == null) return;
+    const go = () => {
+      const last = livePhotosLengthRef.current - 1;
+      if (last < 0) return;
+      listRef.current?.scrollToOffset({
+        offset: width * Math.min(initialIndex, last),
+        animated: false,
+      });
+    };
+    const frame = requestAnimationFrame(go);
+    const soon = setTimeout(go, 150);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(soon);
+    };
+  }, [initialIndex, width]);
+
   // When the photo being viewed disappears, land on the nearest remaining
   // neighbour; close once nothing is left.
   useEffect(() => {

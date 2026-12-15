@@ -1,6 +1,14 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+Pass 73 — Week ribbon opens on the current week in the web app (requested in-session 2026-12-15: "Why is the week ribbon going back to october every time I open the app, it should open up on the current week.")
+- CAUSE: the ribbon is a sideways list of 17 weeks (8 back, this week, 8 ahead) that starts on the middle one via FlatList initialScrollIndex. In the installed iPhone web app that starting scroll didn't land, so it opened on the first week, Oct 20 ("October 2026").
+- FIX (src/components/WeekRibbon.tsx): on web the list scrolls to its opening week explicitly once it has a width, and again at 150 ms and 500 ms as the first layouts settle, unless the ribbon has been touched (so a swipe is never yanked back). Native unchanged.
+- ALSO: a day picked in the month view now opens the week list on that day's week (it used to reopen on this week; the old scroll ran while the list wasn't mounted). And when the app comes back to the front on a later day (left in the background overnight), the agenda selects today again and the ribbon is rebuilt around this week (src/components/mobile/InstallerAgenda.tsx).
+- SAME RISK, PHOTO VIEWER: its pager starts on the tapped photo the same way, so on web it now scrolls to that photo explicitly when it opens (src/components/photos/PhotoViewerModal.tsx).
+- CHECKED: tsc clean; eslint clean on the changed files; local `expo export -p web` builds. Not tested on a phone (Brandon tests).
+- SHIP: web only via Dev → Live (no DB change).
+
 DEPLOYED 2026-12-15 ~4:05 PM Mountain (agent, at Brandon's request "If you're confident in the changes made, push everything" — web only, no DB change): Pass 71 (75e8bfa) and Pass 72 (241134a) pushed to Dev and Live (Cloudflare web build). Test on the phone: close the installed app from the app switcher and reopen it so it loads the new page.
 
 Pass 72 — No pinch or double-tap zoom in the web app on phones (requested in-session 2026-12-15: "also, disable zoom if possible. I'll accidentally pinch and zoom into the app, and I don't want to be able to do that, or at least make it bounce back as soon as the fingers leave the screen.")
