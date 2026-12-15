@@ -28,9 +28,12 @@ const darkBg = pageBackgrounds.dark;
  * (WebKit bug), so html and react-native-web modals ([aria-modal], a fixed box
  * with bottom: 0) grow by the measured shortfall (--wh-extra-height /
  * --wh-fixed-extra, see iPhoneFit). Zero everywhere else.
+ *
+ * touch-action: manipulation turns off double-tap-to-zoom on phones (pinch is
+ * handled by noZoom below).
  */
 const pageStyle = `
-html, body { background-color: var(--wh-page-bg, ${darkBg}); }
+html, body { background-color: var(--wh-page-bg, ${darkBg}); touch-action: manipulation; }
 html { height: calc(100% + var(--wh-extra-height, 0px)); }
 [aria-modal="true"] { bottom: calc(0px - var(--wh-fixed-extra, 0px)) !important; }
 html.wh-ios-solid-bar #root {
@@ -96,6 +99,41 @@ const iPhoneFit = `(function(){
   });
 })();`;
 
+/*
+ * No page zoom on phones and tablets (touch screens only — a computer keeps
+ * its browser zoom). Android honors user-scalable=no in the viewport tag; iOS
+ * ignores it for pinches, so the pinch is cancelled here:
+ * - gesturestart/gesturechange are WebKit's pinch events; cancelling them
+ *   stops the page zoom.
+ * - a two-finger touchmove whose scale isn't 1 is a pinch; cancelled too.
+ * - if a zoom slips through anyway, it's undone as soon as the fingers lift
+ *   (re-applying the viewport tag makes iOS snap back to scale 1).
+ * The photo viewer's own pinch-to-zoom is the gesture library's (pointer
+ * events on a touch-action: none box), not the browser's, so it still works.
+ */
+const noZoom = `(function(){
+  if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  function stop(e) { e.preventDefault(); }
+  document.addEventListener('gesturestart', stop, { passive: false });
+  document.addEventListener('gesturechange', stop, { passive: false });
+  document.addEventListener('touchmove', function (e) {
+    if (typeof e.scale === 'number' && e.scale !== 1) e.preventDefault();
+  }, { passive: false });
+  function unzoom() {
+    var vv = window.visualViewport;
+    if (!vv || vv.scale <= 1.01) return;
+    var m = document.querySelector('meta[name="viewport"]');
+    if (!m) return;
+    var c = m.getAttribute('content') || '';
+    m.setAttribute('content', c + ', minimum-scale=1');
+    setTimeout(function () { m.setAttribute('content', c); }, 50);
+  }
+  document.addEventListener('touchend', function (e) {
+    if (e.touches.length === 0) setTimeout(unzoom, 0);
+  });
+  document.addEventListener('gestureend', function () { setTimeout(unzoom, 0); });
+})();`;
+
 // Custom HTML shell for web static export. This wraps every page at build
 // time and only runs on web — native platforms ignore this file entirely.
 export default function Root({ children }: PropsWithChildren) {
@@ -106,7 +144,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
+          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover"
         />
 
         {/* PWA */}
@@ -125,6 +163,7 @@ export default function Root({ children }: PropsWithChildren) {
         <style id="wh-page-bg" dangerouslySetInnerHTML={{ __html: pageStyle }} />
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
         <script dangerouslySetInnerHTML={{ __html: iPhoneFit }} />
+        <script dangerouslySetInnerHTML={{ __html: noZoom }} />
       </head>
       <body>{children}</body>
     </html>
