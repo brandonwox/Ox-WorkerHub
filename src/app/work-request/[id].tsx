@@ -16,6 +16,7 @@ import {
   Text,
   TextInput,
   View,
+  ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -65,6 +66,14 @@ import { jobAllowsWindows } from '@/utils/jobScopes';
 import { effectivePriority } from '@/utils/priorityRange';
 import { formatJobWindow } from '@/utils/time';
 import { workRequestPoLabel } from '@/utils/workRequestJobs';
+
+// Animated's native driver doesn't exist in the browser.
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+// Web: the sheet's scroll box must not rubber-band at its top, or a downward
+// swipe there bounces the content instead of dragging the sheet down.
+const WEB_NO_TOP_BOUNCE = (
+  Platform.OS === 'web' ? { overscrollBehaviorY: 'none' } : {}
+) as ViewStyle;
 
 export default function JobDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -184,9 +193,11 @@ export default function JobDetailsScreen() {
       ].sort(),
     [assignments, job?.id]
   );
-  // Swipe-down-to-close (native): the sheet follows a downward drag that
+  // Swipe-down-to-close (phone layout — the app and the phone web app): the
+  // sheet follows a downward drag that
   // starts while the content is scrolled to the top; past the threshold it
-  // slides off and closes, otherwise it springs back. The x button stays.
+  // slides off and closes, otherwise it springs back. The x button stays. Off
+  // in the desktop console, where a mouse drag means selecting text.
   const sheetY = useRef(new Animated.Value(0)).current;
   const scrollOffset = useRef(0);
   // While any popup opened FROM this sheet is up (the count wheel, the status
@@ -200,7 +211,7 @@ export default function JobDetailsScreen() {
       // Capture phase so the drag wins over the ScrollView's own bounce when
       // already at the top. Taps never trip the movement threshold.
       onMoveShouldSetPanResponderCapture: (_evt, g) =>
-        Platform.OS !== 'web' &&
+        !usesDesktopLayout() &&
         !overlayOpenRef.current &&
         scrollOffset.current <= 0 &&
         g.dy > 8 &&
@@ -213,20 +224,40 @@ export default function JobDetailsScreen() {
           Animated.timing(sheetY, {
             toValue: 800,
             duration: 160,
-            useNativeDriver: true,
+            useNativeDriver: USE_NATIVE_DRIVER,
           }).start(() => router.back());
         } else {
           Animated.spring(sheetY, {
             toValue: 0,
-            useNativeDriver: true,
+            useNativeDriver: USE_NATIVE_DRIVER,
           }).start();
         }
       },
       onPanResponderTerminate: () => {
-        Animated.spring(sheetY, { toValue: 0, useNativeDriver: true }).start();
+        Animated.spring(sheetY, {
+          toValue: 0,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }).start();
       },
     })
   ).current;
+  // Web: always open at the top. On the phone web app the sheet could open
+  // already scrolled to the bottom; reset once it has laid out, and again
+  // after images and counts have settled.
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const toTop = () => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      scrollOffset.current = 0;
+    };
+    const frame = requestAnimationFrame(toTop);
+    const settle = setTimeout(toTop, 300);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(settle);
+    };
+  }, [id]);
   overlayOpenRef.current =
     statusMenuOpen ||
     mapsOpen ||
@@ -407,6 +438,8 @@ export default function JobDetailsScreen() {
       {/* Keyboard insets (iOS): otherwise the open keyboard covers the bottom
           of the page and it can't be scrolled fully into view. */}
       <ScrollView
+        ref={scrollRef}
+        style={WEB_NO_TOP_BOUNCE}
         contentContainerStyle={styles.content}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"

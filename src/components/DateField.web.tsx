@@ -1,7 +1,9 @@
-import { isValid, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { useEffect, useState } from 'react';
 
 import { FormInput } from '@/components/FormInput';
+import { PhonePickerBox } from '@/components/PhonePickerBox';
+import { usesDesktopLayout } from '@/lib/layoutMode';
 
 interface Props {
   label: string;
@@ -13,11 +15,44 @@ interface Props {
 }
 
 /**
- * Web fallback for {@link DateField}: no native date picker in the browser,
- * so the day is typed as yyyy-MM-dd and committed on blur once it parses to a
- * real date (anything else is left in the box for the worker to fix).
+ * Web {@link DateField}. On a phone (the installed web app) a tap opens the
+ * phone's own date picker; in the desktop console the day is typed.
  */
-export function DateField({ label, value, onChange, placeholder }: Props) {
+export function DateField(props: Props) {
+  return usesDesktopLayout() ? (
+    <TypedDateField {...props} />
+  ) : (
+    <PickedDateField {...props} />
+  );
+}
+
+/** Phone web: the browser's date input behind the native-looking box. */
+function PickedDateField({ label, value, onChange, placeholder }: Props) {
+  const day = value ? parseISO(value) : null;
+  const valid = day != null && isValid(day);
+  return (
+    <PhonePickerBox
+      label={label}
+      type="date"
+      inputValue={valid ? value : ''}
+      display={valid ? format(day, 'EEE, MMM d, yyyy') : ''}
+      placeholder={placeholder || 'Pick a date'}
+      onPick={(raw) => {
+        if (!raw) {
+          if (value) onChange('');
+          return;
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && raw !== value) onChange(raw);
+      }}
+    />
+  );
+}
+
+/**
+ * Desktop console: the day is typed as yyyy-MM-dd and committed on blur once
+ * it parses to a real date (anything else is left in the box to fix).
+ */
+function TypedDateField({ label, value, onChange, placeholder }: Props) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
 
