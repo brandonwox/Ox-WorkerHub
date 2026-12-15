@@ -1,6 +1,8 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+DEPLOYED 2026-12-15 ~4:05 PM Mountain (agent, at Brandon's request "If you're confident in the changes made, push everything" — web only, no DB change): Pass 71 (75e8bfa) and Pass 72 (241134a) pushed to Dev and Live (Cloudflare web build). Test on the phone: close the installed app from the app switcher and reopen it so it loads the new page.
+
 Pass 72 — No pinch or double-tap zoom in the web app on phones (requested in-session 2026-12-15: "also, disable zoom if possible. I'll accidentally pinch and zoom into the app, and I don't want to be able to do that, or at least make it bounce back as soon as the fingers leave the screen.")
 - VIEWPORT: the viewport tag adds maximum-scale=1, user-scalable=no. Android honors it; iOS ignores it for pinches but it stops iOS zooming in when a small text field gets focus.
 - iOS PINCH: new inline script noZoom in src/app/+html.tsx, touch screens only (pointer: coarse — a computer keeps its browser zoom): cancels WebKit's gesturestart/gesturechange and any two-finger touchmove whose scale isn't 1. Fallback: if a zoom still slips through, when the fingers lift it re-applies the viewport tag so iOS snaps back to 1.
