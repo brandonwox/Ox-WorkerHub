@@ -1,6 +1,14 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+Pass 65 — Installed web app shows the Ox icon and "Ox WorkerHub" (requested in-session 2026-12-15, before Brandon's notification test: the home-screen icon was still the Expo template icon and the label read "WorkerHub"; no DB change):
+- ICONS: public/apple-touch-icon.png (iPhone/iPad home screen), icon-192 / icon-512 (desktop install, notification icon) regenerated from assets/images/icon.png — the Nov 2 "New App Icon" never reached the web copies, which were still the July Expo template icon. icon-maskable-512 (Android home screen) is built like the native Android adaptive icon: android-icon-background + android-icon-foreground at 90% so the horns stay inside the round-mask safe zone. Favicon was already the ox.
+- NEW public/badge-96.png: the white ox silhouette (from android-icon-monochrome) as the notification `badge`, so Android's status bar shows the ox instead of Chrome's generic icon (Pass 63 had skipped it).
+- NAME: manifest short_name and apple-mobile-web-app-title are "Ox WorkerHub" (was "WorkerHub"; manifest name already was).
+- SERVICE WORKER: a newly installed worker now re-downloads the root icons + manifest (refreshRootFiles) instead of keeping its cached copies — same file names, so the old icon would otherwise linger; badge-96.png added to ROOT_FILES.
+- EXISTING INSTALLS: iPhone/iPad keep the icon and name they were added with — delete the home-screen icon and Add to Home Screen again. Android Chrome updates the installed app's icon/name by itself within about a day (may ask to confirm). A re-added iPhone app is a fresh install: sign in again and turn notifications on again.
+- SHIP: web via Dev → Live (no DB change).
+
 DEPLOYED 2026-12-09 ~5:20 PM Mountain (agent, at Brandon's request "commit to live"): Passes 62–64 committed as ee183ee and pushed to Dev and Live — Cloudflare builds the web app from Live, so that is the web deploy (Brandon's pending Resend-domain tracker edits went in separately as ebeda31). Migration 20261209120000 (push_tokens p256dh/auth) was applied right after, ~5:25 PM, at Brandon's request. NOT done: the VAPID / PUSH_WEBHOOK_SECRET secrets, the push_* app_settings rows and the push-notification deploy — all in the Passes 62–64 BRANDON TO DO block. Safe meanwhile: until the function is deployed with VAPID keys the web app reports push as unavailable, so nobody can turn it on and nothing writes the new columns.
 
 Pass 64 — Phones get the phone layout in the web app (requested in-session 2026-12-09, the next PWA step: until now every web visitor got the desktop console, so installers on the PWA saw the full-width console; no DB change):

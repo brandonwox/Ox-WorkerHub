@@ -1,6 +1,6 @@
 {
   "name": "Ox WorkerHub",
-  "short_name": "WorkerHub",
+  "short_name": "Ox WorkerHub",
   "description": "Ox Glass job, scheduling, and timesheet hub for installers and office staff.",
   "id": "/",
   "start_url": "/",

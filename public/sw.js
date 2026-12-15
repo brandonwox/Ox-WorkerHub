@@ -11,7 +11,8 @@
  *   unknown paths).
  * - Hashed build files (/_expo/…, /assets/…): cache first — a new deploy gets
  *   new file names, so a cached copy is never stale.
- * - Root icons / manifest: served from cache, refreshed in the background.
+ * - Root icons / manifest: served from cache, refreshed in the background
+ *   (and re-downloaded whenever a new version of this worker installs).
  * - Web push: shows the notification and routes a tap into the app (below).
  *
  * A fresh page is only stored once its bundle is cached too, and then bundles
@@ -37,6 +38,7 @@ const ROOT_FILES = [
   '/icon-192.png',
   '/icon-512.png',
   '/icon-maskable-512.png',
+  '/badge-96.png',
 ];
 
 function isHashedAsset(path) {
@@ -126,6 +128,25 @@ async function adoptPage(path, res) {
   }
 }
 
+/**
+ * Re-download the root icons and manifest. ensureAsset keeps a cached copy
+ * forever, so without this a changed icon or app name (same file names) would
+ * be served stale until the background refresh caught up.
+ */
+async function refreshRootFiles() {
+  const cache = await caches.open(ASSET_CACHE);
+  await Promise.all(
+    ROOT_FILES.map(async (path) => {
+      try {
+        const res = await fetch(path, { cache: 'no-cache' });
+        if (isGoodAssetResponse(res)) await cache.put(path, res);
+      } catch {
+        // Offline — keep the cached copy.
+      }
+    })
+  );
+}
+
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -136,7 +157,7 @@ self.addEventListener('install', (event) => {
       } catch {
         // Installed while offline — pages get cached as they're visited.
       }
-      await Promise.all(ROOT_FILES.map(ensureAsset));
+      await refreshRootFiles();
     })()
   );
 });
@@ -257,6 +278,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(msg.title || 'Ox WorkerHub', {
       body: msg.body || '',
       icon: '/icon-192.png',
+      // Android status bar: the white ox silhouette (Chrome's generic icon otherwise).
+      badge: '/badge-96.png',
       // Same notification id → replaces instead of stacking a duplicate.
       tag: msg.tag || undefined,
       data: { title: msg.title || '', body: msg.body || '', data },
