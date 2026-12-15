@@ -1,6 +1,8 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+DEPLOYED 2026-12-15 ~2:34 PM Mountain (agent, at Brandon's request "Push to Live now" — mid-day on purpose, page background only): Pass 66 committed as 8ddadb9 and pushed to Dev and Live (Cloudflare web build). No DB change.
+
 Pass 66 — No white bands on the installed iPhone app (requested in-session 2026-12-15 from Brandon's iPhone screenshot: a white haze under the status bar — with dark time/battery icons — and a solid white strip below the tab bar; no DB change):
 - CAUSE: the HTML page behind the app had no background color (white). iOS 26 tints its own status-bar fade from the page color, and on iOS 26.1+ an installed web app can stop ~60 pt short of the bottom edge (WebKit regression, e.g. bugs.webkit.org 301994), leaving the page showing there.
 - FIX: +html.tsx paints html/body with the theme background (var --wh-page-bg, dark #1C1C1C by default; theme-color meta from the same value); a tiny inline script applies a saved light theme (localStorage oxwh.theme) before first paint; the root layout updates both on every theme switch. New theme.ts export pageBackgrounds.
