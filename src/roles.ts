@@ -66,6 +66,8 @@ export interface DesktopNavItem {
  * reached via the top-right profile chip (AuthControl), not the menu.
  */
 export const DESKTOP_NAV: Record<AppRole, DesktopNavItem[]> = {
+  // A foreman's full set — non-foreman installers lose Timesheets
+  // (see desktopNavFor).
   installer: [
     { href: '/installer-schedule', label: 'Schedule', icon: CalendarDays },
     { href: '/installer-timesheets', label: 'Timesheets', icon: FileText },
@@ -149,6 +151,8 @@ export interface MobileNavItem {
 
 /** Tabs each role sees on the phone, in tab-bar order. `index` is always present. */
 export const MOBILE_NAV: Record<AppRole, MobileNavItem[]> = {
+  // A foreman's full set — non-foreman installers lose Timesheets
+  // (see mobileNavFor).
   installer: [
     { name: 'timesheets', label: 'Timesheets', icon: 'file-text' },
     { name: 'index', label: 'Schedule', icon: 'calendar' },
@@ -187,6 +191,35 @@ export const MOBILE_NAV: Record<AppRole, MobileNavItem[]> = {
     { name: 'settings', label: 'Settings', icon: 'settings' },
   ],
 };
+
+/**
+ * Timesheets (and the clock on the Schedule) are for crew FOREMEN only: a
+ * non-foreman installer never clocks in, so their Timesheets page/tab is
+ * dropped. Every other role keeps its nav as is.
+ */
+function dropsTimesheets(role: AppRole, isForeman: boolean): boolean {
+  return role === 'installer' && !isForeman;
+}
+
+/** Desktop page menu for this worker — DESKTOP_NAV minus foreman-only pages. */
+export function desktopNavFor(
+  role: AppRole,
+  isForeman: boolean
+): DesktopNavItem[] {
+  return dropsTimesheets(role, isForeman)
+    ? DESKTOP_NAV[role].filter((item) => item.href !== '/installer-timesheets')
+    : DESKTOP_NAV[role];
+}
+
+/** Phone tabs for this worker — MOBILE_NAV minus foreman-only tabs. */
+export function mobileNavFor(
+  role: AppRole,
+  isForeman: boolean
+): MobileNavItem[] {
+  return dropsTimesheets(role, isForeman)
+    ? MOBILE_NAV[role].filter((item) => item.name !== 'timesheets')
+    : MOBILE_NAV[role];
+}
 
 /** URL path a mobile tab renders at (`index` is the group root). */
 export function mobilePathForTab(name: MobileTabName): string {
@@ -228,7 +261,10 @@ export function roleHomeHref(role: AppRole): '/' | DesktopHref {
  * profile chip) — without this the layout's route gate would bounce the
  * chip's navigation straight back home.
  */
-export function desktopAccessibleHrefs(role: AppRole): DesktopHref[] {
+export function desktopAccessibleHrefs(
+  role: AppRole,
+  isForeman: boolean
+): DesktopHref[] {
   const shared: DesktopHref[] = ['/console-settings'];
   // Developer roams the whole console (it views *as* other roles for testing),
   // so it isn't gated to a single role's nav.
@@ -240,7 +276,10 @@ export function desktopAccessibleHrefs(role: AppRole): DesktopHref[] {
       ...shared,
     ];
   }
-  return [...DESKTOP_NAV[role].map((item) => item.href), ...shared];
+  return [
+    ...desktopNavFor(role, isForeman).map((item) => item.href),
+    ...shared,
+  ];
 }
 
 /**
@@ -248,8 +287,12 @@ export function desktopAccessibleHrefs(role: AppRole): DesktopHref[] {
  * a path prefix (so `/operator-jobs/123` still counts as that section), while
  * keeping distinct routes like `/operator-jobs` and `/field-super-jobs` apart.
  */
-export function roleCanAccessPath(role: AppRole, pathname: string): boolean {
-  return desktopAccessibleHrefs(role).some(
+export function roleCanAccessPath(
+  role: AppRole,
+  pathname: string,
+  isForeman: boolean
+): boolean {
+  return desktopAccessibleHrefs(role, isForeman).some(
     (href) => pathname === href || pathname.startsWith(`${href}/`)
   );
 }
@@ -259,10 +302,16 @@ export function roleCanAccessPath(role: AppRole, pathname: string): boolean {
  * paths — anything else (/work-request/[id], /sign-in, …) is outside the tab bar's
  * jurisdiction and always allowed.
  */
-export function roleCanAccessMobilePath(role: AppRole, pathname: string): boolean {
+export function roleCanAccessMobilePath(
+  role: AppRole,
+  pathname: string,
+  isForeman: boolean
+): boolean {
   const isTabPath = MOBILE_TAB_NAMES.some(
     (name) => mobilePathForTab(name) === pathname
   );
   if (!isTabPath) return true;
-  return MOBILE_NAV[role].some((item) => mobilePathForTab(item.name) === pathname);
+  return mobileNavFor(role, isForeman).some(
+    (item) => mobilePathForTab(item.name) === pathname
+  );
 }

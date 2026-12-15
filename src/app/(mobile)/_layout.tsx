@@ -12,11 +12,15 @@ import { SyncStatusChip } from '@/components/SyncStatusChip';
 import { usesDesktopLayout } from '@/lib/layoutMode';
 import {
   desktopHomeHref,
-  MOBILE_NAV,
   MOBILE_TAB_NAMES,
+  mobileNavFor,
   roleCanAccessMobilePath,
 } from '@/roles';
-import { useAppStore, useCurrentWorker } from '@/store/useAppStore';
+import {
+  useAppStore,
+  useCurrentWorker,
+  useIsForeman,
+} from '@/store/useAppStore';
 import { colors, fonts, radii, spacing, themed } from '@/theme';
 
 /**
@@ -96,12 +100,16 @@ function IslandTabBar({
   );
 }
 
-/** Phone tab layout. Every role gets its own tab set (MOBILE_NAV). */
+/**
+ * Phone tab layout. Every role gets its own tab set (MOBILE_NAV; installers
+ * who aren't foremen lose Timesheets — mobileNavFor).
+ */
 export default function MobileTabsLayout() {
   const authResolved = useAppStore((s) => s.authResolved);
   const authWorker = useAppStore((s) => s.authWorker);
   const passwordRecovery = useAppStore((s) => s.passwordRecovery);
   const worker = useCurrentWorker();
+  const isForeman = useIsForeman();
   const pathname = usePathname();
 
   // Wait for the Supabase session to resolve before deciding, so a returning
@@ -127,11 +135,11 @@ export default function MobileTabsLayout() {
 
   // Landed on another role's tab (e.g. via a stale deep link) → go home. Only
   // tab paths are policed; stack routes like /work-request/[id] pass through untouched.
-  if (!roleCanAccessMobilePath(role, pathname)) {
+  if (!roleCanAccessMobilePath(role, pathname, isForeman)) {
     return <Redirect href="/" />;
   }
 
-  const nav = MOBILE_NAV[role];
+  const nav = mobileNavFor(role, isForeman);
   const navNames = new Set(nav.map((item) => item.name));
   const hidden = MOBILE_TAB_NAMES.filter((name) => !navNames.has(name));
 

@@ -4007,6 +4007,24 @@ export function useCurrentWorker(): Worker | null {
   return useAppStore((s) => currentWorkerOf(s));
 }
 
+/** Whether `workerId` is the foreman of any permanent crew. */
+export function isForemanOf(crews: Crew[], workerId: string): boolean {
+  return crews.some((c) => c.foremanId === workerId);
+}
+
+/**
+ * Hook: true when the current (effective) worker is a crew foreman. Among
+ * installers only foremen clock in and keep a Timesheets page (roles.ts).
+ * Crews are hydrated before auth resolves, so the layout gates read a settled
+ * answer.
+ */
+export function useIsForeman(): boolean {
+  return useAppStore((s) => {
+    const me = currentWorkerOf(s);
+    return !!me && isForemanOf(s.crews, me.id);
+  });
+}
+
 /** Hook: the effective role, or null when signed out — handy for routing/gating. */
 export function useCurrentRole(): AppRole | null {
   return useAppStore((s) => currentWorkerOf(s)?.role ?? null);

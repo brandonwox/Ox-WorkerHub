@@ -4,8 +4,12 @@ import { ConsoleShell } from '@/components/desktop/ConsoleShell';
 import { NotificationToaster } from '@/components/NotificationToaster';
 import { UndefinedStatusCatchUp } from '@/components/UndefinedStatusCatchUp';
 import { usesDesktopLayout } from '@/lib/layoutMode';
-import { DESKTOP_NAV, roleCanAccessPath, roleHomeHref } from '@/roles';
-import { useAppStore, useCurrentWorker } from '@/store/useAppStore';
+import { desktopNavFor, roleCanAccessPath, roleHomeHref } from '@/roles';
+import {
+  useAppStore,
+  useCurrentWorker,
+  useIsForeman,
+} from '@/store/useAppStore';
 
 /** Wide desktop console — the web layout for every role on a computer/tablet. */
 export default function DesktopLayout() {
@@ -13,6 +17,7 @@ export default function DesktopLayout() {
   const authWorker = useAppStore((s) => s.authWorker);
   const passwordRecovery = useAppStore((s) => s.passwordRecovery);
   const worker = useCurrentWorker();
+  const isForeman = useIsForeman();
   const pathname = usePathname();
 
   // Wait for the Supabase session to resolve before deciding, so a returning
@@ -38,12 +43,13 @@ export default function DesktopLayout() {
   // Landed on another role's page (e.g. an Operator opening /schedule) → send
   // them back to their own home, where their role has access.
   const role = worker.role;
-  if (!roleCanAccessPath(role, pathname)) {
+  // Installers who aren't foremen have no Timesheets page (desktopNavFor).
+  if (!roleCanAccessPath(role, pathname, isForeman)) {
     return <Redirect href={roleHomeHref(role)} />;
   }
 
   return (
-    <ConsoleShell navItems={DESKTOP_NAV[role]}>
+    <ConsoleShell navItems={desktopNavFor(role, isForeman)}>
       <Slot />
       <NotificationToaster />
       <UndefinedStatusCatchUp />

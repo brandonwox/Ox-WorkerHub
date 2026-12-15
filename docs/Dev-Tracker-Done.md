@@ -1,6 +1,14 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+Pass 67 — Only foremen clock in and have Timesheets (requested in-session 2026-12-15: "Remove the timesheets page, and the ability to clock in for all installers, unless that installer is a foreman"; no DB change):
+- WHO: a foreman = an installer who is the foreman of any permanent crew (crews.foremanId, set in Manage Crews). New isForemanOf / useIsForeman in useAppStore (reads the effective worker, so the Developer's view-as follows the viewed installer). Crews load before auth resolves, so the gates read a settled answer.
+- NAV + ROUTES (roles.ts): new desktopNavFor / mobileNavFor drop Timesheets for non-foreman installers; desktopAccessibleHrefs, roleCanAccessPath and roleCanAccessMobilePath take isForeman, so /installer-timesheets (console) and the /timesheets tab bounce a non-foreman to their Schedule. DESKTOP_NAV / MOBILE_NAV still list the foreman's full set. The two Timesheets pages also show Access Denied to a non-foreman installer.
+- CLOCK (InstallerAgenda, used by the phone Schedule tab and /installer-schedule): the clock controls (Clock in, Search/Custom, the + manual timecard, and their sheets) render only for foremen. A shift already running still shows so it can be clocked out (e.g. someone taken off foreman mid-shift). The list's bottom padding shrinks when the controls are hidden.
+- UNCHANGED: foremen see exactly what installers saw before. Finance Manager timesheet review, QBT sync and the installer Jobs tab untouched (Jobs still lists every job; non-foremen just have no clocked-in jobs to float to the top). No server-side block — a non-foreman simply has no way to clock in from the app.
+- CHECKED: tsc clean; eslint only the pre-existing require() warning.
+- SHIP: web via Dev → Live (no DB change). Test: sign in (or view as) a non-foreman installer — no Timesheets tab/menu item, no clock button on Schedule, /timesheets and /installer-timesheets send you to Schedule; then a foreman — everything as before.
+
 DEPLOYED 2026-12-15 ~2:34 PM Mountain (agent, at Brandon's request "Push to Live now" — mid-day on purpose, page background only): Pass 66 committed as 8ddadb9 and pushed to Dev and Live (Cloudflare web build). No DB change.
 
 Pass 66 — No white bands on the installed iPhone app (requested in-session 2026-12-15 from Brandon's iPhone screenshot: a white haze under the status bar — with dark time/battery icons — and a solid white strip below the tab bar; no DB change):

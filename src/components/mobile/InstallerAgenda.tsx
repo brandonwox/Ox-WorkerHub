@@ -17,6 +17,7 @@ import {
   currentWorkerOf,
   workRequestsForInstallerOnDate,
   useAppStore,
+  useIsForeman,
 } from '@/store/useAppStore';
 import { colors, fonts, spacing, themed } from '@/theme';
 import { WorkRequest, TimesheetLog } from '@/types';
@@ -25,8 +26,9 @@ import { formatHours } from '@/utils/time';
 
 /**
  * The installer's day-by-day agenda: week ribbon, the selected day's crew
- * work requests, and the clock in/out controls. Rendered by the mobile home tab and
- * (in a centered column) by the desktop /installer-schedule page.
+ * work requests, and — for crew foremen only — the clock in/out controls.
+ * Rendered by the mobile home tab and (in a centered column) by the desktop
+ * /installer-schedule page.
  */
 export function InstallerAgenda() {
   const router = useRouter();
@@ -39,6 +41,10 @@ export function InstallerAgenda() {
   const clockIn = useAppStore((s) => s.clockIn);
   const updateShiftProject = useAppStore((s) => s.updateShiftProject);
   const activeShift = useAppStore((s) => s.activeShift);
+  const isForeman = useIsForeman();
+  // Only foremen clock in. A shift already running stays visible so it can
+  // still be clocked out (e.g. the worker stopped being a foreman mid-shift).
+  const showClock = isForeman || !!activeShift;
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [selectMode, setSelectMode] = useState(false);
   const [editShift, setEditShift] = useState(false);
@@ -135,7 +141,10 @@ export function InstallerAgenda() {
       <FlatList
         data={dayWorkRequests}
         keyExtractor={(workRequest) => workRequest.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          !showClock && styles.listContentNoClock,
+        ]}
         renderItem={({ item }) => (
           <WorkRequestCard
             workRequest={item}
@@ -157,31 +166,35 @@ export function InstallerAgenda() {
 
       <Toast message={toast} onDone={clearToast} />
 
-      <ClockControls
-        selectMode={selectMode}
-        editShiftMode={editShift}
-        onToggleSelectMode={() => setSelectMode((on) => !on)}
-        onToggleEditShift={() => setEditShift((on) => !on)}
-        onCustomPress={() => setEntryMode('custom')}
-        onSearchPress={() => setEntryMode('search')}
-        onAddTimecardPress={() => setAddTimecardOpen(true)}
-        onClockedOut={handleClockedOut}
-      />
+      {showClock && (
+        <>
+          <ClockControls
+            selectMode={selectMode}
+            editShiftMode={editShift}
+            onToggleSelectMode={() => setSelectMode((on) => !on)}
+            onToggleEditShift={() => setEditShift((on) => !on)}
+            onCustomPress={() => setEntryMode('custom')}
+            onSearchPress={() => setEntryMode('search')}
+            onAddTimecardPress={() => setAddTimecardOpen(true)}
+            onClockedOut={handleClockedOut}
+          />
 
-      <ClockEntrySheet
-        mode={entryMode}
-        editing={editShift}
-        onClose={() => {
-          setEntryMode(null);
-          setSelectMode(false);
-          setEditShift(false);
-        }}
-      />
+          <ClockEntrySheet
+            mode={entryMode}
+            editing={editShift}
+            onClose={() => {
+              setEntryMode(null);
+              setSelectMode(false);
+              setEditShift(false);
+            }}
+          />
 
-      <AddTimecardSheet
-        visible={addTimecardOpen}
-        onClose={() => setAddTimecardOpen(false)}
-      />
+          <AddTimecardSheet
+            visible={addTimecardOpen}
+            onClose={() => setAddTimecardOpen(false)}
+          />
+        </>
+      )}
     </SafeAreaView>
   );
 }
@@ -206,8 +219,12 @@ const styles = themed(() => StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: spacing.lg,
+    // Room for the floating clock controls.
     paddingBottom: 96,
     gap: spacing.md,
+  },
+  listContentNoClock: {
+    paddingBottom: spacing.lg,
   },
   empty: {
     alignItems: 'center',
