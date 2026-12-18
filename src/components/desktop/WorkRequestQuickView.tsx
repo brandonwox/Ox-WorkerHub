@@ -1284,10 +1284,11 @@ export function WorkRequestQuickView({
                   placeholder="Search jobs by name or PO…"
                   collapseOnSelect
                   addLabel="Add related job"
-                  footer={{
+                  pinned={{
                     label: 'No parent job — standalone work request',
                     onPress: toggleNoJob,
                   }}
+                  typeToSearchHint="Start typing to find a job"
                 />
               ) : (
                 <>

@@ -257,11 +257,18 @@ interface MultiProps {
   /** Label for the collapsed state's add affordance (with collapseOnSelect). */
   addLabel?: string;
   /**
-   * An extra action pinned at the bottom of the dropdown, visually separated
-   * from the options and styled as a (quiet) destructive choice — the job
-   * picker's "No parent job". Pressing it closes the menu.
+   * An extra action pinned at the TOP of the dropdown, always shown first
+   * (whatever is typed), visually separated from the options and styled as a
+   * (quiet) destructive choice — the job picker's "No parent job". Pressing
+   * it closes the menu.
    */
-  footer?: { label: string; onPress: () => void };
+  pinned?: { label: string; onPress: () => void };
+  /**
+   * Options stay hidden until something is typed — the menu shows this hint
+   * (plus any pinned action) instead of the whole list. For long lists such
+   * as every job.
+   */
+  typeToSearchHint?: string;
   /** Focus the input (and open the menu) on mount — for click-to-edit fields. */
   autoFocus?: boolean;
   /**
@@ -281,7 +288,8 @@ export function MultiCombobox({
   placeholder,
   collapseOnSelect,
   addLabel = 'Add',
-  footer,
+  pinned,
+  typeToSearchHint,
   autoFocus,
   onDismiss,
 }: MultiProps) {
@@ -300,13 +308,19 @@ export function MultiCombobox({
   );
 
   const selectedOptions = options.filter((o) => values.includes(o.value));
+  const hasQuery = !!query.trim();
+  // typeToSearchHint: nothing is listed until the user starts typing.
+  const awaitingQuery = !!typeToSearchHint && !hasQuery;
   const available = useMemo(
     () =>
-      options.filter(
-        (o) => !values.includes(o.value) && (!query.trim() || matches(o, query))
-      ),
-    [options, values, query]
+      awaitingQuery
+        ? []
+        : options.filter(
+            (o) => !values.includes(o.value) && (!hasQuery || matches(o, query))
+          ),
+    [options, values, query, hasQuery, awaitingQuery]
   );
+  const noMatches = hasQuery && available.length === 0;
   const anyAvailable = options.some((o) => !values.includes(o.value));
   const collapsed = !!collapseOnSelect && values.length > 0 && !adding;
 
@@ -326,12 +340,12 @@ export function MultiCombobox({
   };
   const remove = (val: string) => onChange(values.filter((v) => v !== val));
 
-  const pickFooter = () => {
+  const pickPinned = () => {
     cancelClose();
     setQuery('');
     setAdding(false);
     setOpen(false);
-    footer?.onPress();
+    pinned?.onPress();
   };
 
   return (
@@ -389,8 +403,24 @@ export function MultiCombobox({
         )}
       </Pressable>
 
-      {open && (available.length > 0 || footer) && (
+      {open && (available.length > 0 || pinned || typeToSearchHint) && (
         <View style={styles.menu}>
+          {pinned && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.pinnedItem,
+                pressed && styles.itemPressed,
+              ]}
+              onPress={pickPinned}
+              {...menuPressProps}
+            >
+              <Text style={styles.pinnedText}>{pinned.label}</Text>
+            </Pressable>
+          )}
+          {awaitingQuery && (
+            <Text style={styles.empty}>{typeToSearchHint}</Text>
+          )}
+          {noMatches && <Text style={styles.empty}>No matches</Text>}
           {available.map((opt) => (
             <Pressable
               key={opt.value}
@@ -402,19 +432,6 @@ export function MultiCombobox({
               <Feather name="plus" size={14} color={colors.textSecondary} />
             </Pressable>
           ))}
-          {footer && (
-            <Pressable
-              style={({ pressed }) => [
-                styles.footerItem,
-                available.length > 0 && styles.footerItemSeparated,
-                pressed && styles.itemPressed,
-              ]}
-              onPress={pickFooter}
-              {...menuPressProps}
-            >
-              <Text style={styles.footerText}>{footer.label}</Text>
-            </Pressable>
-          )}
         </View>
       )}
     </View>
@@ -532,16 +549,15 @@ const styles = themed(() => StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 13,
   },
-  footerItem: {
+  // Pinned action: first row, ruled off from the hint / options below it.
+  pinnedItem: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 1,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginBottom: spacing.xs,
   },
-  footerItemSeparated: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    marginTop: spacing.xs,
-  },
-  footerText: {
+  pinnedText: {
     color: colors.danger,
     fontFamily: fonts.medium,
     fontSize: 13,

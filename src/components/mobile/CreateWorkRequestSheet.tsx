@@ -65,7 +65,8 @@ export function CreateWorkRequestSheet({ visible, initialJobId, onClose }: Props
   const [jobQuery, setJobQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // Assigned jobs lead the picker; every other active job follows.
+  // Jobs list only once something is typed (never every job at once);
+  // assigned matches lead, every other active match follows.
   const jobs = useMemo(() => activeJobs(allJobs), [allJobs]);
   const myJobIds = useMemo(
     () => new Set(me ? jobsForFieldSuper(jobs, me.id).map((j) => j.id) : []),
@@ -73,11 +74,11 @@ export function CreateWorkRequestSheet({ visible, initialJobId, onClose }: Props
   );
   const pickerJobs = useMemo(() => {
     const q = jobQuery.trim().toLowerCase();
+    if (!q) return [];
     const label = (j: Job) => jobDisplayName(j, jobs);
     return jobs
       .filter(
         (j) =>
-          !q ||
           label(j).toLowerCase().includes(q) ||
           (j.po ?? '').toLowerCase().includes(q)
       )
@@ -312,7 +313,9 @@ export function CreateWorkRequestSheet({ visible, initialJobId, onClose }: Props
                     />
                     <Text style={styles.pickerRowText}>No parent job (standalone)</Text>
                   </Pressable>
-                  {pickerJobs.length === 0 ? (
+                  {!jobQuery.trim() ? (
+                    <Text style={styles.hint}>Start typing to find a job.</Text>
+                  ) : pickerJobs.length === 0 ? (
                     <Text style={styles.hint}>No jobs match.</Text>
                   ) : (
                     pickerJobs.slice(0, 40).map((job) => {
