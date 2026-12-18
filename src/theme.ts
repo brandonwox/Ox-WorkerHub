@@ -87,7 +87,8 @@ const palettes: Record<ThemeScheme, Palette> = {
   light: lightPalette,
 };
 
-let activeScheme: ThemeScheme = 'dark';
+// Light is the default; a worker's saved choice is applied at launch (useAppStore).
+let activeScheme: ThemeScheme = 'light';
 // Bumped on every scheme change; `themed()` caches rebuild when it moves.
 let themeVersion = 0;
 

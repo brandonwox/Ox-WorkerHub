@@ -3,7 +3,7 @@ import { type PropsWithChildren } from 'react';
 
 import { pageBackgrounds } from '@/theme';
 
-const darkBg = pageBackgrounds.dark;
+const lightBg = pageBackgrounds.light;
 
 /*
  * Page-level CSS.
@@ -33,18 +33,18 @@ const darkBg = pageBackgrounds.dark;
  * handled by noZoom below).
  */
 const pageStyle = `
-html, body { background-color: var(--wh-page-bg, ${darkBg}); touch-action: manipulation; }
+html, body { background-color: var(--wh-page-bg, ${lightBg}); touch-action: manipulation; }
 html { height: calc(100% + var(--wh-extra-height, 0px)); }
 [aria-modal="true"] { bottom: calc(0px - var(--wh-fixed-extra, 0px)) !important; }
 html.wh-ios-solid-bar #root {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0;
-  background-color: var(--wh-page-bg, ${darkBg});
+  background-color: var(--wh-page-bg, ${lightBg});
 }
 `;
 
-// A saved light theme (oxwh.theme, see useAppStore) applies before the first
-// paint, so a light-mode launch doesn't flash dark around the app.
-const themeBoot = `try{if(localStorage.getItem('oxwh.theme')==='light'){document.documentElement.style.setProperty('--wh-page-bg','${pageBackgrounds.light}');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','${pageBackgrounds.light}')}}catch(e){}`;
+// A saved dark theme (oxwh.theme.v2, see useAppStore) applies before the first
+// paint, so a dark-mode launch doesn't flash light around the app.
+const themeBoot = `try{if(localStorage.getItem('oxwh.theme.v2')==='dark'){document.documentElement.style.setProperty('--wh-page-bg','${pageBackgrounds.dark}');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','${pageBackgrounds.dark}')}}catch(e){}`;
 
 /*
  * Installed iPhone/iPad app only (navigator.standalone). Reads the status-bar
@@ -149,7 +149,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/* PWA */}
         <link rel="manifest" href="/manifest.webmanifest" />
-        <meta name="theme-color" content={darkBg} />
+        <meta name="theme-color" content={lightBg} />
         <meta name="mobile-web-app-capable" content="yes" />
 
         {/* iOS Add to Home Screen */}

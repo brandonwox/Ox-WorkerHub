@@ -1,6 +1,14 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+Pass 81 — Light mode is the default (requested in-session 2026-12-17: "make light mode the default, switch everyone who logs on to light mode, then save their preference if they ever switch from here on out.")
+- DEFAULT: a launch with no saved choice is light — the store's starting theme, the palette module's starting scheme, the web page color behind the app and the browser theme-color (+html.tsx), and the installed app's splash/theme colors (public/manifest.webmanifest → #FEFEFE).
+- EVERYONE MOVED TO LIGHT ONCE: the theme is still a per-device setting, now saved under a new key, oxwh.theme.v2. The old oxwh.theme value is ignored and removed at launch, so every device opens in light after this deploy whatever it had before.
+- SAVED FROM HERE ON: picking Dark (or Light) in Settings → Appearance saves to oxwh.theme.v2 as before (store.setTheme), and the next launch opens in that theme. The +html.tsx boot script now reads the new key and paints the page dark before first paint when Dark is saved, so a dark launch doesn't flash light.
+- NOT CHANGED: app.json (native builds are stopped) still says dark.
+- CHECKED: tsc clean; eslint clean on the changed files (the one existing require() warning in useAppStore.ts). Not tested in the app (Brandon tests).
+- SHIP: web only via Dev → Live (no DB change).
+
 DEPLOYED 2026-12-17 ~8:55 PM Mountain (agent, at Brandon's request "commit and push/deploy"): Pass 80 committed as 90f7a62 and pushed to Dev; migration 20261217160000_security_hardening_workers_only applied first (`npx supabase@2 db push --linked`, confirmed in the remote migration list), then Dev pushed to Live (Cloudflare web build), then push-notification deployed (GET 200 with the VAPID key, unauthenticated POST 401). Still Brandon's: turn off public sign-ups in the dashboard, the optional non-worker account clean-up, and the tests — see the Pass 80 block in Dev-Tracker.md.
 
 Pass 80 — Security hardening audit (requested in-session 2026-12-17: a full hardening / security / reliability audit, preserving every existing behaviour). Audited all 60 migrations (final RLS state of every table, guard triggers, SECURITY DEFINER functions, storage policies), the five Edge Functions, auth/session handling, the service worker, push routing and npm dependencies.

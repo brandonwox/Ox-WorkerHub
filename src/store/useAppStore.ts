@@ -1386,7 +1386,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   flashMessage: null,
   flashTone: 'success',
   flashTick: 0,
-  theme: 'dark',
+  theme: 'light',
   hideWeekends: false,
   includeSubJobItems: true,
   calendarView: {
@@ -3682,10 +3682,15 @@ export const useAppStore = create<AppState>((set, get) => ({
 
 // --- Theme preference (device-local) ------------------------------------------
 
-const THEME_KEY = 'oxwh.theme';
+// Light is the default. The key is new as of Pass 81: everyone was moved to
+// light once by ignoring the old 'oxwh.theme' value, and only a switch made
+// since then (setTheme) is saved here. Keep the +html.tsx boot script's key in
+// step with this one.
+const THEME_KEY = 'oxwh.theme.v2';
+const OLD_THEME_KEY = 'oxwh.theme';
 
-// Apply the saved theme at launch. Runs async — the first frames render dark
-// (the default); a saved 'light' flips the tree as soon as the read lands.
+// Apply the saved theme at launch. Runs async — the first frames render light
+// (the default); a saved 'dark' flips the tree as soon as the read lands.
 void AsyncStorage.getItem(THEME_KEY)
   .then((saved) => {
     if (saved === 'light' || saved === 'dark') {
@@ -3693,6 +3698,7 @@ void AsyncStorage.getItem(THEME_KEY)
     }
   })
   .catch(() => {});
+void AsyncStorage.removeItem(OLD_THEME_KEY).catch(() => {});
 
 // --- Calendar weekends (device-local) -----------------------------------------
 
