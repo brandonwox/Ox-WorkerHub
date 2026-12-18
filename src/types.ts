@@ -707,6 +707,13 @@ export interface TimesheetLog {
   sendStatus: TimesheetSendStatus;
 }
 
+/**
+ * A foreman's logged shift as the Scheduler sees it (the Foreman Hours page):
+ * the hours only — no pay, no QuickBooks state. Read through the
+ * foreman_hours database function, which never returns earned_amount.
+ */
+export type ForemanHoursEntry = Omit<TimesheetLog, 'earnedAmount' | 'sendStatus'>;
+
 export interface ActiveShift {
   workRequestId?: string;
   customProjectName?: string;
@@ -876,8 +883,18 @@ export const JOB_DOCUMENT_TYPE_LABELS: Record<JobDocumentType, string> = {
  */
 export interface JobDocument {
   id: string;
-  /** Parent Job (jobsite) the document belongs to. */
-  jobId: string;
+  /**
+   * Parent Job (jobsite) the document belongs to. Unset only on a file
+   * attached to a STANDALONE work request (no parent job) — then
+   * {@link workRequestId} is set.
+   */
+  jobId?: string;
+  /**
+   * The work request the file was attached to (dropped onto it in the
+   * console). A card with a parent job also sets {@link jobId}, so the file
+   * lists in that job's Documents too.
+   */
+  workRequestId?: string;
   /** Worker who created the document. */
   workerId: string;
   kind: JobDocumentKind;

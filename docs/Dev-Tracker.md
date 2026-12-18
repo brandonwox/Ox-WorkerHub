@@ -4,6 +4,13 @@ This file is used by the developer of Ox WorkerHub. (Agents may use this file in
 
 # Awaiting
 
+BRANDON TO DO — Passes 77–78 migrations BEFORE their web deploy (agents skip this block). WHY: Pass 77's app saves a file attached to a work request with work_request_id, and Pass 78's Foreman Hours page calls the foreman_hours function — until the migrations run, the file's row is refused ("A change couldn't be saved"; its upload already happened, so it's left orphaned in storage) and the page shows "Couldn't load hours". Both migrations are additive; shipped clients are unaffected. In order (after ~5 PM Mountain):
+1. Apply both: `npx supabase@2 db push` (20261217120000_work_request_files.sql, 20261217130000_foreman_hours.sql); `npx supabase@2 migration list` should show both on the remote.
+2. Then push Dev → Live (Cloudflare web build).
+3. Test as a Field Super on a computer: drag a PDF and a JPG from the desktop onto a work request row on Work Requests → the row highlights "Drop to attach…" → the PDF shows under the card's Files, the JPG under its Photos. Same on the open work request panel, and with "Attach files". Open the PDF from the card (and from the phone work request screen as an installer).
+4. Test as a Scheduler: page menu → Foreman Hours → this week's hours per foreman (no pay anywhere), ‹ › to change weeks, click a foreman to see each shift.
+5. Once it works, delete this block.
+
 BRANDON TO DO — the installed web app as the phone app: offline, web push, phone layout (Passes 62–64; agents skip this block). WHY: phone builds are stopped (2026-12-09) — the installed web app is the phone app now, and it gets notifications through standard Web Push instead of Expo. This block REPLACES the native parts of the Pass 41 block below (its steps 2, 3 and 6 — Firebase, FCM and the native build — are no longer needed); its function secret + app_settings steps are folded in here (step 3–4), since they were never done. Do these in order (after ~5 PM Mountain for the migration):
 1. DONE 2026-12-09 ~5:25 PM (agent): migration 20261209120000_web_push_subscriptions.sql applied with `npx supabase@2 db push --linked` (push_tokens.p256dh / auth exist now; `migration list` shows it on the remote).
 2. DONE 2026-12-15 (Brandon): VAPID key pair generated. Never change it casually: every device that turned notifications on is tied to this pair (the app re-subscribes on its own if it does change).

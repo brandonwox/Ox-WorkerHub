@@ -39,6 +39,10 @@ import {
 } from '@/components/StatusChangeModal';
 import { workRequestStatusColors } from '@/components/StatusPill';
 import {
+  useWorkRequestFiles,
+  WorkRequestFileList,
+} from '@/components/WorkRequestFileList';
+import {
   CountEditModal,
   EditableCount,
 } from '@/components/jobsite/CountEditModal';
@@ -99,6 +103,7 @@ export default function JobDetailsScreen() {
   const jobIssues = useAppStore((s) => s.jobIssues);
   const role = useCurrentRole();
   const photos = useWorkRequestPhotos(job?.id);
+  const files = useWorkRequestFiles(job?.id);
   // This card's issues, newest first (right under the button that raised them).
   const issues = useMemo(
     () =>
@@ -1144,6 +1149,24 @@ export default function JobDetailsScreen() {
             />
           )}
         </View>
+
+        {/* Files the office attached to the card (PDFs). Everyone can open
+            them; office roles on the web app can attach more. Hidden from
+            installers while there are none. */}
+        {(files.length > 0 ||
+          (Platform.OS === 'web' && role != null && role !== 'installer')) && (
+          <View style={styles.section}>
+            <View style={styles.infoRow}>
+              <View style={styles.infoIcon}>
+                <Feather name="paperclip" size={18} color={colors.textSecondary} />
+              </View>
+              <View style={styles.infoText}>
+                <Text style={styles.infoLabel}>Files</Text>
+              </View>
+            </View>
+            <WorkRequestFileList workRequest={job} />
+          </View>
+        )}
 
         {/* Issues that don't belong to a task anymore (raised before tasks
             were checkable, or their task was deleted). Hidden when empty. */}

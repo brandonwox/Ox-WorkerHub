@@ -90,7 +90,7 @@ export function JobDocumentsSection({ jobId }: Props) {
   const rollup = useSubJobRollup(job);
 
   const { docs, subJobDocCount } = useMemo(() => {
-    const picked = rollup.pick(jobDocuments, (d) => [d.jobId]);
+    const picked = rollup.pick(jobDocuments, (d) => (d.jobId ? [d.jobId] : []));
     return {
       docs: picked.items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       subJobDocCount: picked.subJobCount,
@@ -260,7 +260,7 @@ export function JobDocumentsSection({ jobId }: Props) {
         <Text style={styles.emptyText}>No documents yet.</Text>
       ) : (
         docs.map((doc) => {
-          const subJobLabel = rollup.tagFor([doc.jobId]);
+          const subJobLabel = rollup.tagFor(doc.jobId ? [doc.jobId] : []);
           return (
             <View key={doc.id} style={styles.docCard}>
               <Pressable

@@ -11,7 +11,6 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import {
   ReactNode,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -30,7 +29,9 @@ import {
   ViewStyle,
 } from 'react-native';
 
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { Combobox, MultiCombobox } from '@/components/desktop/Combobox';
+import { WorkRequestFileDrop } from '@/components/desktop/WorkRequestFileDrop';
 import { DayPickerPopover } from '@/components/desktop/DayPicker';
 import { DropdownPortal } from '@/components/desktop/DropdownPortal';
 import {
@@ -53,6 +54,10 @@ import {
   statusNeedsNote,
 } from '@/components/StatusChangeModal';
 import { workRequestStatusColors } from '@/components/StatusPill';
+import {
+  useWorkRequestFiles,
+  WorkRequestFileList,
+} from '@/components/WorkRequestFileList';
 import { pickJobPhotos } from '@/lib/photoCapture';
 import { useAppStore, useCurrentRole, uuid } from '@/store/useAppStore';
 import { colors, fonts, modalShadow, radii, spacing, themed } from '@/theme';
@@ -84,7 +89,6 @@ import {
 import { effectivePriority } from '@/utils/priorityRange';
 import { formatJobWindow, formatTime, parseTimeInput } from '@/utils/time';
 import { useDismissOnOutsideClick } from '@/utils/useOutsideClick';
-import { autoGrowHeight } from '@/utils/autoGrow';
 import {
   CASEMENT_TASK_PREFIX,
   DELIVERY_AUTO_TASKS,
@@ -304,17 +308,6 @@ export function WorkRequestQuickView({
   // The count whose number is being edited in the popup (a job count's
   // installed/delivered number, or the card's own delivery count).
   const [editingCount, setEditingCount] = useState<EditableCount | null>(null);
-  // The pickup location editor grows with its text (multi-line, Enter adds
-  // a line); this is the measured content height while it's open.
-  const [pickupHeight, setPickupHeight] = useState(0);
-  // Stable identity on purpose: react-native-web re-measures the textarea
-  // whenever this handler changes, so an inline arrow would re-measure on
-  // every render.
-  const onPickupContentSize = useCallback(
-    (e: { nativeEvent: { contentSize: { height: number } } }) =>
-      setPickupHeight(e.nativeEvent.contentSize.height),
-    []
-  );
   // Office-side "Upload images" (web file picker) is in flight.
   const [pickingPhotos, setPickingPhotos] = useState(false);
   const [crewMenuOpen, setCrewMenuOpen] = useState(false);
@@ -361,6 +354,7 @@ export function WorkRequestQuickView({
   }, [assignments, workRequestId]);
 
   const photos = useWorkRequestPhotos(creating ? undefined : workRequest?.id);
+  const files = useWorkRequestFiles(creating ? undefined : workRequest?.id);
   const [viewer, setViewer] = useState<{
     photos: DisplayPhoto[];
     index: number;
@@ -1155,7 +1149,12 @@ export function WorkRequestQuickView({
   // The same panel renders either centered in a popup Modal (calendar and job
   // dashboard) or as a fixed right-hand sidebar (the work requests pages).
   const panel = (
-    <View style={variant === 'sidebar' ? styles.sidebarPanel : styles.card}>
+    // The whole open card is a drop target: files dragged from the computer
+    // onto it attach to it (WorkRequestFileDrop; never the create draft).
+    <WorkRequestFileDrop
+      workRequest={creating ? undefined : workRequest}
+      style={variant === 'sidebar' ? styles.sidebarPanel : styles.card}
+    >
       {/* Header action icons, Google-Calendar style. A draft has nothing to
           delete — create mode shows only the X. */}
       <View style={styles.headerActions}>
@@ -2369,29 +2368,16 @@ export function WorkRequestQuickView({
           </View>
           {workRequest.pickupRequired === true &&
             (editing === 'pickup-location' ? (
-              <TextInput
-                style={[
-                  styles.textEditor,
-                  styles.multiline,
-                  // Grow to fit every line typed (never shrink below the
-                  // multi-line minimum). autoGrowHeight knows what each
-                  // platform's measurement already includes — adding the
-                  // padding on web too grew the box without end (blank page).
-                  pickupHeight > 0 && {
-                    height: autoGrowHeight(pickupHeight, {
-                      min: 56,
-                      nativeChrome: spacing.sm * 2 + 2,
-                    }),
-                  },
-                ]}
+              // Fits every line typed, plus two spare lines below for easy
+              // editing (never shrinks below the multi-line minimum).
+              <AutoGrowTextInput
+                style={[styles.textEditor, styles.multiline]}
                 value={draft}
                 onChangeText={setDraft}
                 onBlur={commitPickupLocation}
-                onContentSizeChange={onPickupContentSize}
                 placeholder="Where does the crew pick up? (Enter for a new line)"
                 placeholderTextColor={colors.textTertiary}
                 autoFocus
-                multiline
               />
             ) : (
               <Editable
@@ -2496,6 +2482,18 @@ export function WorkRequestQuickView({
           )}
         </Row>
 
+        {/* Files — PDFs (and other documents) attached to the card by
+            dropping them onto it or with "Attach files". Images dropped on it
+            join the Photos above instead. */}
+        {!creating && (
+          <Row
+            icon="paperclip"
+            label={`Files${files.length > 0 ? ` (${files.length})` : ''}`}
+          >
+            <WorkRequestFileList workRequest={workRequest} />
+          </Row>
+        )}
+
         {workRequest.createdAt ? (
           <Text style={styles.createdOn}>
             Created on {format(new Date(workRequest.createdAt), 'MMMM d, yyyy')}
@@ -2547,7 +2545,7 @@ export function WorkRequestQuickView({
           </View>
         </View>
       )}
-    </View>
+    </WorkRequestFileDrop>
   );
 
   const photoViewer = (

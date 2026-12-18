@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import {
   Briefcase,
   CalendarDays,
+  Clock,
   FileText,
   type LucideIcon,
   NotepadText,
@@ -37,6 +38,7 @@ export type DesktopHref =
   | '/scheduler-calendar'
   | '/scheduler-jobs'
   | '/scheduler-work-requests'
+  | '/scheduler-hours'
   | '/operator-jobs'
   | '/operator-people'
   | '/finance-manager-jobs'
@@ -97,6 +99,8 @@ export const DESKTOP_NAV: Record<AppRole, DesktopNavItem[]> = {
     // Distinct route from the Field Super's '/field-super-work-requests' — the
     // Scheduler creates work requests across every job, not just their own.
     { href: '/scheduler-work-requests', label: 'Work Requests', icon: NotepadText },
+    // Foremen's logged hours, a week at a time — hours only, never pay.
+    { href: '/scheduler-hours', label: 'Foreman Hours', icon: Clock },
   ],
   field_super: [
     // Overview is disabled for now (nav entry removed, page kept) — see

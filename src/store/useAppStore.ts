@@ -39,6 +39,7 @@ import {
   CalendarTask,
   Crew,
   DailyCrew,
+  ForemanHoursEntry,
   Job,
   WorkRequest,
   WorkRequestStatus,
@@ -1130,6 +1131,13 @@ interface AppState {
    */
   setWorkRequestDates: (id: string, start: string, end?: string) => void;
 
+  /**
+   * Scheduler's Foreman Hours page: every logged shift dated `from`..`to`
+   * (yyyy-MM-dd, inclusive), hours only — never pay. Fetched on demand (not
+   * kept in the store); local dev derives it from the mock logs. Throws when
+   * the fetch fails.
+   */
+  fetchForemanHours: (from: string, to: string) => Promise<ForemanHoursEntry[]>;
   clockIn: (ref: { workRequestId?: string; customProjectName?: string }) => void;
   /** Ends the active shift and returns the generated log, or null if not clocked in. */
   clockOut: () => TimesheetLog | null;
@@ -1198,7 +1206,10 @@ interface AppState {
    * need a connection. Returns false when the upload failed or was offline.
    */
   addJobDocument: (input: {
-    jobId: string;
+    /** Unset for a file on a standalone work request (workRequestId then). */
+    jobId?: string;
+    /** The work request the file is attached to (console drag-and-drop). */
+    workRequestId?: string;
     kind: JobDocumentKind;
     title: string;
     /** Optional type tag (layout plans / flashing example). */
@@ -2261,8 +2272,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   deleteWorkRequest: (id) => {
-    // A standalone card's own photos and issues (no parent job) go with it,
-    // as the DB trigger does; a job's photos stay on the job.
+    // A standalone card's own photos, issues and files (no parent job) go
+    // with it, as the DB trigger does; a job's photos and files stay on the
+    // job (their card link is cleared server-side).
     const standalone = (item: { jobId?: string; workRequestId?: string }) =>
       item.workRequestId === id && !item.jobId;
     const hadPending = get().pendingPhotos.some(standalone);
@@ -2273,6 +2285,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       assignments: state.assignments.filter((a) => a.workRequestId !== id),
       jobPhotos: state.jobPhotos.filter((photo) => !standalone(photo)),
       jobIssues: state.jobIssues.filter((issue) => !standalone(issue)),
+      jobDocuments: state.jobDocuments
+        .filter((doc) => !standalone(doc))
+        .map((doc) =>
+          doc.workRequestId === id ? { ...doc, workRequestId: undefined } : doc
+        ),
       // A queued upload for the deleted card could never land.
       pendingPhotos: state.pendingPhotos.filter((photo) => !standalone(photo)),
     }));
@@ -2773,6 +2790,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  fetchForemanHours: async (from, to) => {
+    const state = get();
+    if (backendActive(state)) return backend.fetchForemanHours(from, to);
+    // Local dev: the mock logs, stripped to hours.
+    return state.logs
+      .filter((l) => l.date >= from && l.date <= to)
+      .map(({ earnedAmount: _pay, sendStatus: _sent, ...hours }) => hours)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  },
+
   clockIn: (ref) =>
     set({
       activeShift: { ...ref, startTime: new Date().toISOString() },
@@ -3156,9 +3183,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     const me = currentWorkerOf(state);
     if (!me) return false;
     const isBackend = backendActive(state);
+    // A document belongs to a job, a work request, or both.
+    if (!input.jobId && !input.workRequestId) return false;
     const doc: JobDocument = {
       id: uuid(),
       jobId: input.jobId,
+      workRequestId: input.workRequestId,
       workerId: me.id,
       kind: input.kind,
       docType: input.docType,
@@ -3177,8 +3207,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
       // Files upload immediately (like the flashing photo) — no offline queue
       // for bytes, so this needs a connection.
-      const ext = input.kind === 'photo' ? 'jpg' : 'pdf';
-      const storagePath = `${input.jobId}/doc-${doc.id}.${ext}`;
+      const ext =
+        input.kind === 'pdf'
+          ? 'pdf'
+          : input.contentType === 'image/png'
+            ? 'png'
+            : input.contentType === 'image/webp'
+              ? 'webp'
+              : 'jpg';
+      // A standalone work request's files go under "wr-<id>/" (no job folder).
+      const folder = input.jobId ?? `wr-${input.workRequestId}`;
+      const storagePath = `${folder}/doc-${doc.id}.${ext}`;
       try {
         await backend.uploadJobDocumentFile(
           input.localUri,

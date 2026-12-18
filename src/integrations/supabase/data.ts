@@ -12,6 +12,7 @@ import {
   WorkRequestStatus,
   WorkRequestStatusLogEntry,
   WorkRequestTask,
+  ForemanHoursEntry,
   JobDocument,
   JobDocumentKind,
   JobDocumentType,
@@ -230,7 +231,9 @@ interface CalendarTaskRow {
 
 interface JobDocumentRow {
   id: string;
-  job_id: string;
+  job_id: string | null;
+  /** Absent until the work-request-files migration (Pass 77) runs. */
+  work_request_id?: string | null;
   worker_id: string;
   kind: string;
   doc_type: string | null;
@@ -450,7 +453,8 @@ export function jobDocumentUrl(storagePath: string): string {
 function rowToJobDocument(r: JobDocumentRow): JobDocument {
   return {
     id: r.id,
-    jobId: r.job_id,
+    jobId: r.job_id ?? undefined,
+    workRequestId: r.work_request_id ?? undefined,
     workerId: r.worker_id,
     kind: r.kind as JobDocumentKind,
     docType: (r.doc_type as JobDocumentType | null) ?? undefined,
@@ -1209,6 +1213,45 @@ export async function updateJobPhotoSgd(
   );
 }
 
+// --- Foreman hours (Scheduler) -------------------------------------------------
+
+interface ForemanHoursRow {
+  id: string;
+  worker_id: string;
+  date: string;
+  work_request_id: string | null;
+  custom_project_name: string | null;
+  start_time: string;
+  end_time: string;
+  total_hours: number | string;
+}
+
+/**
+ * Every logged shift dated `from`..`to` (yyyy-MM-dd, inclusive), hours only —
+ * the foreman_hours function never returns pay. Schedulers can't read the
+ * timesheets table itself; the function returns no rows to other roles.
+ */
+export async function fetchForemanHours(
+  from: string,
+  to: string
+): Promise<ForemanHoursEntry[]> {
+  const { data, error } = await getSupabase().rpc('foreman_hours', {
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as ForemanHoursRow[]).map((r) => ({
+    id: r.id,
+    workerId: r.worker_id,
+    date: r.date,
+    workRequestId: r.work_request_id ?? undefined,
+    customProjectName: r.custom_project_name ?? undefined,
+    startTime: r.start_time,
+    endTime: r.end_time,
+    totalHours: Number(r.total_hours),
+  }));
+}
+
 // --- Job documents -------------------------------------------------------------
 
 /**
@@ -1255,7 +1298,10 @@ export async function insertJobDocument(doc: JobDocument): Promise<void> {
     (
       await getSupabase().from('job_documents').insert({
         id: doc.id,
-        job_id: doc.jobId,
+        job_id: doc.jobId ?? null,
+        // Only sent when set, so job-level documents still save before the
+        // Pass 77 migration (which adds the column) has run.
+        ...(doc.workRequestId ? { work_request_id: doc.workRequestId } : {}),
         worker_id: doc.workerId,
         kind: doc.kind,
         doc_type: doc.docType ?? null,

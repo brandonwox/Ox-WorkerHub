@@ -3,12 +3,16 @@ import { format, isToday, isTomorrow, parseISO } from 'date-fns';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { WorkRequestFileDrop } from '@/components/desktop/WorkRequestFileDrop';
 import { priorityMeta } from '@/lib/priority';
 import { colors, fonts, radii, spacing, themed } from '@/theme';
 import { WorkRequest } from '@/types';
 import { effectivePriority } from '@/utils/priorityRange';
 
-/** One work request as a list row. Shared by the Work Requests view and the job popup. */
+/**
+ * One work request as a list row. Shared by the Work Requests view and the job
+ * popup. Office roles can drop files onto it to attach them to the card.
+ */
 export function WorkRequestRow({
   workRequest,
   jobName,
@@ -106,16 +110,19 @@ export function WorkRequestRow({
     </>
   );
 
-  if (!onPress) return <View style={styles.row}>{content}</View>;
-
-  return (
+  const row = onPress ? (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       onPress={onPress}
     >
       {content}
     </Pressable>
+  ) : (
+    <View style={styles.row}>{content}</View>
   );
+
+  // Files dragged from the computer onto the row attach to this card.
+  return <WorkRequestFileDrop workRequest={workRequest}>{row}</WorkRequestFileDrop>;
 }
 
 const styles = themed(() => StyleSheet.create({

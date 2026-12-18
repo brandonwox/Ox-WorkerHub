@@ -272,7 +272,7 @@ export function JobDashboardSidebar({
   const resolvedIssues = issues.filter((issue) => issue.status === 'resolved');
 
   const documentCount = useMemo(
-    () => rollup.pick(jobDocuments, (d) => [d.jobId]).items.length,
+    () => rollup.pick(jobDocuments, (d) => (d.jobId ? [d.jobId] : [])).items.length,
     [jobDocuments, rollup]
   );
 

@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { DateField } from '@/components/DateField';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { TimeField } from '@/components/TimeField';
@@ -514,6 +515,7 @@ export function WorkRequestOfficeFields({
             }}
             placeholder="Where the pickup is (Return for a new line)"
             multiline
+            fitText
           />
         )}
       </View>
@@ -588,12 +590,19 @@ function CommitField({
   value,
   onCommit,
   compact = false,
+  fitText = false,
   ...inputProps
 }: {
   label?: string;
   value: string;
   onCommit: (text: string) => void;
   compact?: boolean;
+  /**
+   * Multi-line only: the box always shows every line of text plus two spare
+   * lines below for editing (AutoGrowTextInput), instead of the content-size
+   * auto-grow.
+   */
+  fitText?: boolean;
 } & Omit<TextInputProps, 'value' | 'onChangeText' | 'onBlur'>) {
   const [text, setText] = useState(value);
   const [focused, setFocused] = useState(false);
@@ -615,6 +624,28 @@ function CommitField({
     setFocused(false);
     if (text !== value) onCommit(text);
   };
+  if (fitText && inputProps.multiline) {
+    const { multiline: _multiline, ...rest } = inputProps;
+    return (
+      <View style={styles.field}>
+        {label ? <Text style={styles.label}>{label}</Text> : null}
+        <AutoGrowTextInput
+          {...rest}
+          style={[
+            styles.input,
+            compact && styles.inputCompact,
+            styles.inputMultiline,
+          ]}
+          value={text}
+          onChangeText={setText}
+          onFocus={() => setFocused(true)}
+          onBlur={commit}
+          placeholderTextColor={colors.textTertiary}
+          inputAccessoryViewID={KEYBOARD_DONE_ID}
+        />
+      </View>
+    );
+  }
   return (
     <View style={styles.field}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
