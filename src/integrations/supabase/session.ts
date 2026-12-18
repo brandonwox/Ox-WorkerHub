@@ -6,7 +6,12 @@ import { loadCachedAuthWorker, persistAuthWorker } from '@/store/offlineCache';
 import { useAppStore } from '@/store/useAppStore';
 import { Worker } from '@/types';
 
-import { fetchCurrentWorker, getSession, onAuthChange } from './auth';
+import {
+  fetchCurrentWorker,
+  fetchCurrentWorkerStatus,
+  getSession,
+  onAuthChange,
+} from './auth';
 import { isSupabaseConfigured } from './config';
 
 /**
@@ -77,10 +82,13 @@ export function useSupabaseSession(): void {
 
     // Resolve any persisted session on launch. Offline, the workers-row fetch
     // fails — fall back to the cached identity for the stored session's user
-    // so the app opens with cached data instead of bouncing to sign-in.
+    // so the app opens with cached data instead of bouncing to sign-in. When
+    // the server ANSWERS that the row is gone (the worker was removed), the
+    // cached identity must not keep them in the app.
     const resolveLaunchWorker = async (): Promise<Worker | null> => {
-      const worker = await fetchCurrentWorker();
+      const { worker, removed } = await fetchCurrentWorkerStatus();
       if (worker) return worker;
+      if (removed) return null;
       const session = await getSession(); // local read, works offline
       if (!session?.user?.id) return null;
       return loadCachedAuthWorker(session.user.id);

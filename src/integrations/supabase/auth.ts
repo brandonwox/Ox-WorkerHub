@@ -145,18 +145,33 @@ export function rowToWorker(row: WorkerRow): Worker {
 }
 
 /**
- * The signed-in user's worker record (drives the active role), or null if not
- * signed in or no matching workers row exists yet.
+ * The signed-in user's worker record plus WHY it may be missing:
+ * `removed` is true only when the server answered and there is no workers row
+ * for this user (the Operator deleted the worker, or the account was never a
+ * worker). A network failure (offline launch) leaves `removed` false, so the
+ * caller can still fall back to the cached identity.
  */
-export async function fetchCurrentWorker(): Promise<Worker | null> {
+export async function fetchCurrentWorkerStatus(): Promise<{
+  worker: Worker | null;
+  removed: boolean;
+}> {
   const supabase = getSupabase();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
+  if (!auth.user) return { worker: null, removed: false };
   const { data, error } = await supabase
     .from('workers')
     .select('*')
     .eq('id', auth.user.id)
-    .single();
-  if (error || !data) return null;
-  return rowToWorker(data as WorkerRow);
+    .maybeSingle();
+  if (error) return { worker: null, removed: false };
+  if (!data) return { worker: null, removed: true };
+  return { worker: rowToWorker(data as WorkerRow), removed: false };
+}
+
+/**
+ * The signed-in user's worker record (drives the active role), or null if not
+ * signed in or no matching workers row exists yet.
+ */
+export async function fetchCurrentWorker(): Promise<Worker | null> {
+  return (await fetchCurrentWorkerStatus()).worker;
 }

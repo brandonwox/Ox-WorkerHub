@@ -1,0 +1,18 @@
+# Response headers for every file Cloudflare serves from dist/ (Workers static
+# assets read this file; Expo copies public/ into dist/ on export). Pass 80.
+#
+# - nosniff: browsers trust the served Content-Type (no MIME guessing).
+# - Referrer-Policy: links out (maps, phone, email) carry only the origin,
+#   never the page URL and its query string.
+# - X-Frame-Options: other sites can't frame the app (clickjacking); the app
+#   itself can still frame its own pages.
+# - HSTS: the site is only ever reached over https.
+#
+# No Content-Security-Policy / Permissions-Policy on purpose: the app's inline
+# boot scripts, Supabase, the camera, microphone and maps would each need an
+# exact allowance, and a wrong one breaks the app for everyone.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000

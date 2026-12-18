@@ -176,6 +176,40 @@ export async function vapidAuthorization(endpoint: string, vapid: VapidConfig): 
   return `vapid t=${unsigned}.${b64urlEncode(signature)}, k=${k}`;
 }
 
+/**
+ * Whether `endpoint` looks like a real push service URL. The endpoint is
+ * whatever the browser handed the app — i.e. client-supplied, stored by the
+ * worker in push_tokens — and this function POSTs to it, so anything that
+ * isn't a plain public https URL (an IP address, localhost, an internal
+ * name, a custom port, embedded credentials) is refused rather than fetched.
+ * Every real push service (FCM, Mozilla, Apple, Windows) passes.
+ */
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:') return false;
+  if (url.username || url.password) return false;
+  if (url.port && url.port !== '443') return false;
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  // IP literals (v4 dotted, v6 bracketed) — push services always use names.
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[') || host.includes(':')) {
+    return false;
+  }
+  // Single-label and internal-only names.
+  if (!host.includes('.')) return false;
+  if (
+    host === 'localhost' ||
+    /\.(localhost|local|internal|intranet|lan|home|corp|test|invalid)$/.test(host)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 /** Encrypt and POST one message to one browser. Never throws for HTTP failures. */
 export async function sendWebPush(
   sub: WebPushSubscription,
@@ -183,10 +217,16 @@ export async function sendWebPush(
   vapid: VapidConfig,
   options: { ttlSeconds?: number; urgency?: 'very-low' | 'low' | 'normal' | 'high' } = {}
 ): Promise<WebPushResult> {
+  if (!isAllowedPushEndpoint(sub.endpoint)) {
+    return { ok: false, status: 0, gone: false, detail: 'Refused: not a push service URL' };
+  }
   try {
     const body = await encryptForSubscription(sub, encoder.encode(payload));
     const res = await fetch(sub.endpoint, {
       method: 'POST',
+      // Push services answer directly; never follow a redirect off the
+      // checked host (it could point somewhere isAllowedPushEndpoint refuses).
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Encoding': 'aes128gcm',

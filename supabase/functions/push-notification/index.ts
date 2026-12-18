@@ -185,7 +185,15 @@ async function sendWeb(
   results.forEach((r, i) => {
     if (r.gone) dead.push(devices[i].token);
     else if (!r.ok) {
-      errors.push(`${new URL(devices[i].token).host}: ${r.status} ${r.detail ?? ''}`.trim());
+      // The token is client-supplied — a malformed one must not throw here
+      // and fail the whole request (which would also skip the pruning).
+      let host = 'invalid-endpoint';
+      try {
+        host = new URL(devices[i].token).host;
+      } catch {
+        // keep the placeholder
+      }
+      errors.push(`${host}: ${r.status} ${r.detail ?? ''}`.trim());
     }
   });
   return {
