@@ -1,6 +1,8 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+DEPLOYED 2026-12-17 ~8:25 PM Mountain (agent, at Brandon's request "Commit and push" — web only, no DB change): Pass 79 committed as 79b807c and pushed to Dev and Live (Cloudflare web build). Test: reload the console / reopen the installed app, then open a work request's Notes with several lines.
+
 Pass 79 — Every multi-line text field fits its text (requested in-session 2026-12-17: "the pickup required text field expands nicely, the notes text field still doesn't, make the notes text field expand nicely as well, and check for other possible text fields.")
 - FIT + TWO SPARE LINES (the Pass 76 pickup behaviour) now on: work request Notes (console panel and the phone work request screen — neither grew at all before), Materials needed (console + phone office fields), Notes on the phone's New Work Request sheet, the status note popups (False Start / Untouched reason, "what's left"), a job's text documents, issue descriptions, and a calendar task's Description.
 - FIT, NO SPARE LINES (one-entry fields — they just show all their text instead of scrolling): work request tasks (console edit + "Add task", phone task fields), calendar task checklist items, a job's to-dos.
