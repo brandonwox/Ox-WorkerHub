@@ -70,6 +70,7 @@ import {
 } from '@/utils/jobCounts';
 import { jobDisplayNameById } from '@/utils/jobName';
 import { photoStorageFolder } from '@/utils/photoLinks';
+import { recolorIosStatusBar } from '@/lib/iosStatusBar';
 import { hoursBetween } from '@/utils/time';
 
 /** Pay rate for a worker, or 0 if unknown. */
@@ -1415,7 +1416,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     // Swap the live palette first so the remounting tree reads new colors.
     setThemeScheme(scheme);
     set({ theme: scheme });
-    AsyncStorage.setItem(THEME_KEY, scheme).catch(() => {});
+    AsyncStorage.setItem(THEME_KEY, scheme)
+      // Installed iPhone app: reload once saved, so the status bar takes the
+      // new theme's color (iOS keeps the one it picked at launch otherwise).
+      .then(() => recolorIosStatusBar(scheme))
+      .catch(() => {});
   },
 
   setHideWeekends: (hide) => {
