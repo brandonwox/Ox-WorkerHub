@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { usesDesktopLayout } from '@/lib/layoutMode';
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { IssueCard } from '@/components/issues/IssueCard';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { DisplayPhoto } from '@/components/photos/useJobPhotos';
@@ -246,7 +247,8 @@ function TodoText({
     if (!focused) setDraft(text);
   }, [text, focused]);
   return (
-    <TextInput
+    // Shows the whole to-do, however long (one entry — no spare lines).
+    <AutoGrowTextInput
       style={[styles.todoText, done && styles.todoTextDone]}
       value={draft}
       onChangeText={setDraft}
@@ -255,7 +257,7 @@ function TodoText({
         setFocused(false);
         onCommit(draft);
       }}
-      multiline
+      extraLines={0}
       inputAccessoryViewID={KEYBOARD_DONE_ID}
     />
   );

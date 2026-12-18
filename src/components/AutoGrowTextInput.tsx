@@ -8,6 +8,7 @@ import {
   TextInputProps,
   TextStyle,
   View,
+  ViewStyle,
 } from 'react-native';
 
 type Props = Omit<TextInputProps, 'multiline'> & {
@@ -24,10 +25,13 @@ type Props = Omit<TextInputProps, 'multiline'> & {
  * It measures an invisible copy of the text laid out at the same width and
  * typography, instead of the input's own `onContentSizeChange`: on web that
  * event reports the textarea's scrollHeight, which can only grow (it never
- * drops below the box's current height) and turns into a feedback loop once
- * any slack is added on top (see utils/autoGrow).
+ * drops below the box's current height), and sizing the box from it plus any
+ * slack grows it on every keystroke — the Pass 53 bug, where that loop hit
+ * React's update limit and blanked the page.
  *
- * The style's own minHeight is still the floor.
+ * The style's own minHeight is still the floor. Layout keys in `style` (flex,
+ * margins, width…) apply to the wrapper, so the field sits in a row exactly
+ * like a plain TextInput would.
  */
 export function AutoGrowTextInput({
   style,
@@ -41,7 +45,12 @@ export function AutoGrowTextInput({
     []
   );
 
-  const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
+  // How the field sits in ITS parent (flex: 1 in a row, margins, width…)
+  // belongs on the wrapper; the input then fills the wrapper's width.
+  const { outer, inner } = splitLayout(
+    (StyleSheet.flatten(style) ?? {}) as TextStyle
+  );
+  const flat = inner;
   const num = (...vals: unknown[]): number => {
     for (const v of vals) if (typeof v === 'number') return v;
     return 0;
@@ -72,7 +81,7 @@ export function AutoGrowTextInput({
       : undefined;
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, outer]}>
       {/* The measuring copy: same width, padding and type as the input's text
           area, invisible and untouchable. The zero-width space keeps a
           trailing empty line (text ending in Enter) counted. */}
@@ -103,7 +112,7 @@ export function AutoGrowTextInput({
         value={value}
         multiline
         style={[
-          style,
+          inner,
           // Same line height as the copy, so the measurement matches. (iOS
           // misplaces the first line of a multi-line input that sets one; the
           // spare lines absorb the small difference there.)
@@ -114,6 +123,42 @@ export function AutoGrowTextInput({
       />
     </View>
   );
+}
+
+/** Style keys that place the field in its parent rather than style the box. */
+const LAYOUT_KEYS = new Set<string>([
+  'flex',
+  'flexGrow',
+  'flexShrink',
+  'flexBasis',
+  'alignSelf',
+  'width',
+  'minWidth',
+  'maxWidth',
+  'margin',
+  'marginTop',
+  'marginBottom',
+  'marginLeft',
+  'marginRight',
+  'marginHorizontal',
+  'marginVertical',
+  'marginStart',
+  'marginEnd',
+  'position',
+  'top',
+  'bottom',
+  'left',
+  'right',
+  'zIndex',
+]);
+
+function splitLayout(style: TextStyle): { outer: ViewStyle; inner: TextStyle } {
+  const outer: Record<string, unknown> = {};
+  const inner: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(style)) {
+    (LAYOUT_KEYS.has(key) ? outer : inner)[key] = val;
+  }
+  return { outer: outer as ViewStyle, inner: inner as TextStyle };
 }
 
 const styles = StyleSheet.create({

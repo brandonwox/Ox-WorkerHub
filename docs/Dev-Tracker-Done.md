@@ -1,6 +1,14 @@
 # Dev Tracker — DONE
 Completed edits, newest first — moved out of Dev-Tracker.md to keep the working file small. (Agents: when an Awaiting edit from Dev-Tracker.md is implemented, log it at the TOP of this file, same style as the entries below.)
 
+Pass 79 — Every multi-line text field fits its text (requested in-session 2026-12-17: "the pickup required text field expands nicely, the notes text field still doesn't, make the notes text field expand nicely as well, and check for other possible text fields.")
+- FIT + TWO SPARE LINES (the Pass 76 pickup behaviour) now on: work request Notes (console panel and the phone work request screen — neither grew at all before), Materials needed (console + phone office fields), Notes on the phone's New Work Request sheet, the status note popups (False Start / Untouched reason, "what's left"), a job's text documents, issue descriptions, and a calendar task's Description.
+- FIT, NO SPARE LINES (one-entry fields — they just show all their text instead of scrolling): work request tasks (console edit + "Add task", phone task fields), calendar task checklist items, a job's to-dos.
+- HOW: all of these use AutoGrowTextInput (Pass 76). It now moves layout styles (flex, margins, width…) onto its wrapper, so fields inside rows (to-dos, checklist items) sit exactly as before. FormInput's multi-line mode and CommitField's multi-line mode (WorkRequestOfficeFields) use it for every multi-line field; CommitField's `fitText` option became `extraLines` (default 2). The old scrollHeight helper src/utils/autoGrow.ts had no users left and was removed (its Pass 53 lesson is kept in AutoGrowTextInput's comment).
+- LEFT AS THEY ARE: the photo note boxes in the camera and the photo viewer — they deliberately grow only to 6 lines over the photo, then scroll.
+- CHECKED: tsc clean; eslint clean on the changed files; local `expo export -p web` builds. Not tested in the app (Brandon tests).
+- SHIP: web only via Dev → Live (no DB change).
+
 DEPLOYED 2026-12-17 ~8:10 PM Mountain (agent, at Brandon's request "can you do all that for me?"): migrations 20261217120000_work_request_files and 20261217130000_foreman_hours applied first (`npx supabase@2 db push --linked`, both confirmed in the remote migration list), then Passes 75–78 pushed to Dev and Live as b5a2170 + 493da52 (Cloudflare web build). The two commits were re-authored as Moogstir before the push (they'd been made as the machine's default "Novelative" identity; contents unchanged). Test: reopen the installed app / reload the console, then follow the Passes 77–78 block in Dev-Tracker.md.
 
 Pass 78 — Foreman Hours page for Schedulers (requested in-session 2026-12-17: "Add a new page for schedulers to allow them to track foremen logged hours (not their pay though).")

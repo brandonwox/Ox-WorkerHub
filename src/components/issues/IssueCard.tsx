@@ -7,12 +7,12 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { usesDesktopLayout } from '@/lib/layoutMode';
 import { cameraJobParam } from '@/utils/photoLinks';
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { SubJobTag } from '@/components/jobsite/SubJobRollup';
 import { DisplayPhoto, useIssuePhotos } from '@/components/photos/useJobPhotos';
@@ -236,14 +236,13 @@ export function IssueCard({
       </View>
 
       {canEdit ? (
-        <TextInput
+        <AutoGrowTextInput
           style={styles.descriptionInput}
           value={description}
           onChangeText={setDescription}
           onBlur={() => updateJobIssueDescription(issue.id, description)}
           placeholder="Describe the issue…"
           placeholderTextColor={colors.textTertiary}
-          multiline
           inputAccessoryViewID={KEYBOARD_DONE_ID}
         />
       ) : (

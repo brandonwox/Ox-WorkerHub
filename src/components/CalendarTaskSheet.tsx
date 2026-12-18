@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { FormInput } from '@/components/FormInput';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { TimePartsPicker } from '@/components/TimePartsPicker';
@@ -442,7 +443,8 @@ function ChecklistRow({
       ) : (
         <View style={styles.bullet} />
       )}
-      <TextInput
+      {/* Shows the whole item, however long (one entry — no spare lines). */}
+      <AutoGrowTextInput
         style={[styles.checkInput, item.done && styles.checkInputDone]}
         value={draft}
         onChangeText={setDraft}
@@ -451,7 +453,7 @@ function ChecklistRow({
           setFocused(false);
           onCommit(draft);
         }}
-        multiline
+        extraLines={0}
         inputAccessoryViewID={KEYBOARD_DONE_ID}
       />
       <Pressable

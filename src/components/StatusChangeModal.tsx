@@ -4,10 +4,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { colors, fonts, modalShadow, radii, spacing, themed } from '@/theme';
 import { STATUSES_REQUIRING_REASON, WorkRequestStatus } from '@/types';
@@ -108,13 +108,12 @@ export function StatusChangeModal({
                   </Pressable>
                 );
               })}
-              <TextInput
+              <AutoGrowTextInput
                 style={styles.input}
                 value={text}
                 onChangeText={setText}
                 placeholder="Or type what's left…"
                 placeholderTextColor={colors.textTertiary}
-                multiline
                 inputAccessoryViewID={KEYBOARD_DONE_ID}
               />
             </>
@@ -127,13 +126,12 @@ export function StatusChangeModal({
               <Text style={styles.subtitle} numberOfLines={1}>
                 {workRequestTitle}
               </Text>
-              <TextInput
+              <AutoGrowTextInput
                 style={styles.input}
                 value={text}
                 onChangeText={setText}
                 placeholder="Type the reason…"
                 placeholderTextColor={colors.textTertiary}
-                multiline
                 autoFocus
                 inputAccessoryViewID={KEYBOARD_DONE_ID}
               />

@@ -1987,13 +1987,15 @@ export function WorkRequestQuickView({
               return (
                 <View key={task.id} style={styles.taskBlock}>
                   {editing === `task-${index}` ? (
-                    <TextInput
+                    // Shows the whole task, however long (one entry — no
+                    // spare lines).
+                    <AutoGrowTextInput
                       style={styles.textEditor}
                       value={draft}
                       onChangeText={setDraft}
                       onBlur={() => commitTask(index)}
                       autoFocus
-                      multiline
+                      extraLines={0}
                     />
                   ) : (
                     <Editable
@@ -2057,7 +2059,7 @@ export function WorkRequestQuickView({
               );
             })}
             {editing === 'new-task' ? (
-              <TextInput
+              <AutoGrowTextInput
                 style={styles.textEditor}
                 value={draft}
                 onChangeText={setDraft}
@@ -2066,7 +2068,7 @@ export function WorkRequestQuickView({
                 placeholder="Describe a task for the installers…"
                 placeholderTextColor={colors.textTertiary}
                 autoFocus
-                multiline
+                extraLines={0}
               />
             ) : (
               <Pressable
@@ -2318,7 +2320,8 @@ export function WorkRequestQuickView({
         {/* Materials needed */}
         <Row icon="package" label="Materials needed">
           {editing === 'materials' ? (
-            <TextInput
+            // Fits every line, plus two spare lines for easy editing.
+            <AutoGrowTextInput
               style={[styles.textEditor, styles.multiline]}
               value={draft}
               onChangeText={setDraft}
@@ -2326,7 +2329,6 @@ export function WorkRequestQuickView({
               placeholder="Gaskets, setting blocks, structural silicone…"
               placeholderTextColor={colors.textTertiary}
               autoFocus
-              multiline
             />
           ) : (
             <Editable
@@ -2402,7 +2404,8 @@ export function WorkRequestQuickView({
             from the phone, so anything a crew typed on site shows here too. */}
         <Row icon="edit-3" label="Notes">
           {editing === 'notes' ? (
-            <TextInput
+            // Fits every line, plus two spare lines for easy editing.
+            <AutoGrowTextInput
               style={[styles.textEditor, styles.multiline]}
               value={draft}
               onChangeText={setDraft}
@@ -2410,7 +2413,6 @@ export function WorkRequestQuickView({
               placeholder="Anything the office or the crew should know…"
               placeholderTextColor={colors.textTertiary}
               autoFocus
-              multiline
             />
           ) : (
             <Editable onPress={() => startEdit('notes', workRequest.notes ?? '')}>

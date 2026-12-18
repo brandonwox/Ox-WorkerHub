@@ -14,13 +14,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usesDesktopLayout } from '@/lib/layoutMode';
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { DropdownPortal } from '@/components/desktop/DropdownPortal';
 import { CollapsibleIssueList } from '@/components/issues/CollapsibleIssueList';
@@ -1055,7 +1055,8 @@ export default function JobDetailsScreen() {
               </Text>
             </View>
           </View>
-          <TextInput
+          {/* Fits every line, plus two spare lines for easy editing. */}
+          <AutoGrowTextInput
             style={styles.notesInput}
             value={notes}
             onChangeText={setNotes}
@@ -1070,7 +1071,6 @@ export default function JobDetailsScreen() {
             }}
             placeholder="Add notes…"
             placeholderTextColor={colors.textTertiary}
-            multiline
             inputAccessoryViewID={KEYBOARD_DONE_ID}
           />
         </View>

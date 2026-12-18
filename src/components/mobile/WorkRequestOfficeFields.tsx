@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -15,7 +15,6 @@ import { DateField } from '@/components/DateField';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import { TimeField } from '@/components/TimeField';
 import { useAppStore, uuid } from '@/store/useAppStore';
-import { autoGrowHeight } from '@/utils/autoGrow';
 import { colors, fonts, radii, spacing, themed } from '@/theme';
 import {
   Job,
@@ -354,6 +353,7 @@ export function WorkRequestOfficeFields({
                 placeholder="Task"
                 multiline
                 compact
+                extraLines={0}
               />
             </View>
             <Pressable
@@ -515,7 +515,6 @@ export function WorkRequestOfficeFields({
             }}
             placeholder="Where the pickup is (Return for a new line)"
             multiline
-            fitText
           />
         )}
       </View>
@@ -590,7 +589,7 @@ function CommitField({
   value,
   onCommit,
   compact = false,
-  fitText = false,
+  extraLines = 2,
   ...inputProps
 }: {
   label?: string;
@@ -598,25 +597,14 @@ function CommitField({
   onCommit: (text: string) => void;
   compact?: boolean;
   /**
-   * Multi-line only: the box always shows every line of text plus two spare
-   * lines below for editing (AutoGrowTextInput), instead of the content-size
-   * auto-grow.
+   * Multi-line only: blank lines kept below the text (default 2, for easy
+   * editing; 0 for one-entry fields like a task). The box always shows every
+   * line of text (AutoGrowTextInput).
    */
-  fitText?: boolean;
+  extraLines?: number;
 } & Omit<TextInputProps, 'value' | 'onChangeText' | 'onBlur'>) {
   const [text, setText] = useState(value);
   const [focused, setFocused] = useState(false);
-  // Multi-line fields grow to fit their text (measured content height) so
-  // every line stays visible, on the way in and once committed.
-  const [contentHeight, setContentHeight] = useState(0);
-  // Stable identity on purpose: react-native-web re-measures the textarea
-  // whenever this handler changes, so an inline arrow would re-measure on
-  // every render.
-  const onContentSize = useCallback(
-    (e: { nativeEvent: { contentSize: { height: number } } }) =>
-      setContentHeight(e.nativeEvent.contentSize.height),
-    []
-  );
   useEffect(() => {
     if (!focused) setText(value);
   }, [value, focused]);
@@ -624,7 +612,9 @@ function CommitField({
     setFocused(false);
     if (text !== value) onCommit(text);
   };
-  if (fitText && inputProps.multiline) {
+  if (inputProps.multiline) {
+    // Multi-line fields fit ALL their text (plus `extraLines` spare lines),
+    // growing and shrinking as lines come and go.
     const { multiline: _multiline, ...rest } = inputProps;
     return (
       <View style={styles.field}>
@@ -640,6 +630,7 @@ function CommitField({
           onChangeText={setText}
           onFocus={() => setFocused(true)}
           onBlur={commit}
+          extraLines={extraLines}
           placeholderTextColor={colors.textTertiary}
           inputAccessoryViewID={KEYBOARD_DONE_ID}
         />
@@ -651,27 +642,12 @@ function CommitField({
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
         {...inputProps}
-        style={[
-          styles.input,
-          compact && styles.inputCompact,
-          inputProps.multiline && styles.inputMultiline,
-          // autoGrowHeight knows what each platform's measurement already
-          // includes — adding the padding on web too grew the box without
-          // end (blank page).
-          inputProps.multiline &&
-            contentHeight > 0 && {
-              height: autoGrowHeight(contentHeight, {
-                min: 72,
-                nativeChrome: spacing.md * 2 + 4,
-              }),
-            },
-        ]}
+        style={[styles.input, compact && styles.inputCompact]}
         value={text}
         onChangeText={setText}
-        onContentSizeChange={inputProps.multiline ? onContentSize : undefined}
         onFocus={() => setFocused(true)}
         onBlur={commit}
-        onSubmitEditing={inputProps.multiline ? undefined : commit}
+        onSubmitEditing={commit}
         placeholderTextColor={colors.textTertiary}
         inputAccessoryViewID={KEYBOARD_DONE_ID}
       />

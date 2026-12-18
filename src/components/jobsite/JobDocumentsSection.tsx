@@ -16,6 +16,7 @@ import {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { usesDesktopLayout } from '@/lib/layoutMode';
+import { AutoGrowTextInput } from '@/components/AutoGrowTextInput';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDoneBar';
 import {
   SubJobRollupToggle,
@@ -467,13 +468,12 @@ export function JobDocumentsSection({ jobId }: Props) {
             </View>
 
             {formKind === 'text' && (
-              <TextInput
+              <AutoGrowTextInput
                 style={[styles.input, styles.bodyInput]}
                 value={body}
                 onChangeText={setBody}
                 placeholder="Write the document…"
                 placeholderTextColor={colors.textTertiary}
-                multiline
                 inputAccessoryViewID={KEYBOARD_DONE_ID}
               />
             )}
