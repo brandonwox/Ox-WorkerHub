@@ -4,9 +4,9 @@ This file is used by the developer of Ox WorkerHub. (Agents may use this file in
 
 # Awaiting
 
-BRANDON TO DO — Passes 77–78 migrations BEFORE their web deploy (agents skip this block). WHY: Pass 77's app saves a file attached to a work request with work_request_id, and Pass 78's Foreman Hours page calls the foreman_hours function — until the migrations run, the file's row is refused ("A change couldn't be saved"; its upload already happened, so it's left orphaned in storage) and the page shows "Couldn't load hours". Both migrations are additive; shipped clients are unaffected. In order (after ~5 PM Mountain):
-1. Apply both: `npx supabase@2 db push` (20261217120000_work_request_files.sql, 20261217130000_foreman_hours.sql); `npx supabase@2 migration list` should show both on the remote.
-2. Then push Dev → Live (Cloudflare web build).
+BRANDON TO DO — Passes 77–78: test after the 2026-12-17 deploy (agents skip this block). WHY: Pass 77's app saves a file attached to a work request with work_request_id, and Pass 78's Foreman Hours page calls the foreman_hours function — until the migrations run, the file's row is refused ("A change couldn't be saved"; its upload already happened, so it's left orphaned in storage) and the page shows "Couldn't load hours". Both migrations are additive; shipped clients are unaffected. In order (after ~5 PM Mountain):
+1. DONE 2026-12-17 ~8:10 PM (agent): both applied with `npx supabase@2 db push --linked`; `migration list` shows them on the remote.
+2. DONE 2026-12-17 ~8:10 PM (agent): Dev pushed to Live as 493da52 (Cloudflare web build).
 3. Test as a Field Super on a computer: drag a PDF and a JPG from the desktop onto a work request row on Work Requests → the row highlights "Drop to attach…" → the PDF shows under the card's Files, the JPG under its Photos. Same on the open work request panel, and with "Attach files". Open the PDF from the card (and from the phone work request screen as an installer).
 4. Test as a Scheduler: page menu → Foreman Hours → this week's hours per foreman (no pay anywhere), ‹ › to change weeks, click a foreman to see each shift.
 5. Once it works, delete this block.
